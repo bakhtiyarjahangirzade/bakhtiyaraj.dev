@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "framework": null,
   "rewrites": [
+    { "source": "/questions", "destination": "/questions/index.html" },
+    { "source": "/questions/", "destination": "/questions/index.html" },
+    { "source": "/questions/drop-questions", "destination": "/questions/index.html" },
+    { "source": "/questions/drop-questions/", "destination": "/questions/index.html" },
     {
       "source": "/Luna/",
       "destination": "/Luna/index.html"

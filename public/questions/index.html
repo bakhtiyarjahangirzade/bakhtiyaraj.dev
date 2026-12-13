@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Drop Questions · Kızıl Mühür</title>
+  <link rel="icon" href="/favicon.svg" /><meta
+    name="referrer"
+    content="no-referrer"
+  /><meta name="robots" content="noindex" /><link
+    rel="stylesheet"
+    href="/questions/game.css"
+  />
+  <script type="module" src="/questions/game.mjs"></script>
+  <header>
+    <b>Drop Questions</b><small id="network" role="status"></small>
+    <div class="row">
+      <button id="sound" aria-pressed="true">Ses açık</button
+      ><button class="compact" id="history" hidden>Akış</button>
+    </div>
+  </header>
+  <section id="entry">
+    <div id="letter" class="env"><em></em><i></i><b>♥</b></div>
+    <h1>Kızıl Mühür</h1>
+    <p>
+      İki zarf, dokuz kart. Sırayla bir kart açıp cevaplayın. En düşük puanı
+      alan, oyunun sonunda bir zarf seçer.
+    </p>
+    <form id="join">
+      <input
+        id="nick"
+        maxlength="20"
+        required
+        placeholder="Takma adın"
+        aria-label="Takma adın"
+        autocomplete="off"
+      />
+      <label
+        ><input id="age" type="checkbox" required /> 18 yaşımı doldurdum.</label
+      >
+      <label
+        ><input id="extra" type="checkbox" /> Mahrem sorulara da açığım.</label
+      >
+      <small>Mahrem sorular sadece ikiniz de seçerseniz gelir.</small>
+      <button class="hot" id="create">Özel masa kur</button>
+      <details id="manual">
+        <summary>Kodla katıl</summary>
+        <input
+          id="code"
+          placeholder="Davet kodu"
+          aria-label="Davet kodu"
+          autocomplete="off"
+        /><button type="submit" id="enter">Masaya katıl</button>
+      </details>
+    </form>
+    <details>
+      <summary>96 soru · Nasıl oynanır?</summary>
+      <p>
+        Kıvılcım, Flört, İtiraf, Özlem, Hayal ve isteğe bağlı Mahrem. Her oyunda
+        8 farklı soru gelir. Yanıt +3, pas 0, kara kart −5. Joker, kara kartın
+        sırasını yalnızca kart sahibine fısıldar.
+      </p>
+      <p>
+        Başlamadan önce sınırlarınızı konuşun. Cezayı istemezseniz
+        durabilirsiniz. Oyun sırasında sayfayı yenilemeyin. Masa kurucunun
+        cihazında çalışır. İki taraf da sekmeyi açık tutmalı. Sadece güvendiğin
+        biriyle oyna.
+      </p>
+    </details>
+    <small id="helper" role="status"></small>
+  </section>
+
+  <main hidden>
+    <section id="felt">
+      <div class="score">
+        <span id="p0"></span><small id="round"></small><span id="p1"></span>
+      </div>
+      <div id="shoe"></div>
+      <h3 id="status" aria-live="polite"></h3>
+      <div id="grid"></div>
+      <small id="foot">Cevap +3　·　 Pas 0　·　 Kara kart −5</small>
+    </section>
+    <aside>
+      <div class="row">
+        <h2>Masada</h2>
+        <button class="compact" id="close">Kapat</button>
+      </div>
+      <div id="feed" role="log">
+        <small id="welcome"
+          >Açılan sorular ve gönderilen cevaplar burada kalır.</small
+        >
+      </div>
+      <div id="current"></div>
+    </aside>
+  </main>
+</html>
