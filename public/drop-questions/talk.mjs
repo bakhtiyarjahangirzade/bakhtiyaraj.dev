@@ -1,3 +1,4 @@
+import { voiceBox, audioButton } from './voice.mjs'
 import { keep } from './keepsakes.mjs'
 import { cache, save } from './resume.mjs'
 const $ = (id) => document.getElementById(id)
@@ -60,6 +61,10 @@ export function chat(send) {
     submit($('note').value)
     $('note').value = ''
   }
+  if (!cache.room.open && cache.room.cap === 2)
+    voiceBox(box, (voice) =>
+      send({ voice, text: 'Sesli not', turn: context?.turn }),
+    )
   for (const m of cache.messages) draw(m)
 }
 function draw(m) {
@@ -67,6 +72,8 @@ function draw(m) {
   const row = add(list, 'div', '')
   add(row, 'small', m.name + (m.turn ? ' · ' + m.turn + '. tur' : ''))
   add(row, 'b', m.text)
+  if (typeof m.voice === 'string' && !cache.room.open && cache.room.cap === 2)
+    audioButton(row, m.voice)
   if (list.children.length > 50) list.firstChild.remove()
   list.scrollTop = list.scrollHeight
 }

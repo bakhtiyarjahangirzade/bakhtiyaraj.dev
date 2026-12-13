@@ -1,5 +1,14 @@
 import { topics } from './wheel-deck.mjs'
 const paths = {
+  Birlikte: 'M18 7L6 24L18 41M30 7L42 24L30 41M15 24H33',
+  Ayna: 'M24 3V45M18 12L4 24L18 36ZM30 12L44 24L30 36Z',
+  Gizli: 'M5 19H43V42H5ZM13 19V12A11 10 0 0 1 35 12V19M24 27V34',
+  Seç: 'M24 4L29 18L44 23L29 28L24 43L19 28L4 23L19 18Z',
+  Ödül: 'M7 16H41V41H7ZM24 16V41M4 23H44M24 16Q2 12 13 5Q21 2 24 16Q26 2 36 6Q43 13 24 16Z',
+  Görev: 'M5 24L18 37L43 9',
+  Çal: 'M4 18H42L34 10M44 30H6L14 38',
+  Kör: 'M4 25Q24 -2 44 25Q24 47 4 25M8 6L40 42',
+  Dondur: 'M24 3V45M3 24H45M8 8L40 40M8 40L40 8',
   İlkler:
     'M21 3C22 17 26 21 38 23C26 24 22 29 21 43C19 29 15 24 4 23C16 20 19 17 21 3ZM37 3V15M31 9H43M8 32V40M4 36H12',
   Çekim:
@@ -145,7 +154,7 @@ const svg = (body, cls) =>
   '" viewBox="-320 -320 640 640" aria-hidden="true">' +
   body +
   '</svg>'
-function dial(board, labels) {
+export function dial(board, labels) {
   const shell = add(board, 'div', '', 'roulette')
   const defs =
     '<defs>' +
@@ -248,7 +257,7 @@ function dial(board, labels) {
     pointer: shell.querySelector('.flipper'),
   }
 }
-function spin(d, segment, from, to, fx, valid) {
+export function spin(d, segment, from, to, fx, valid) {
   d.shell.classList.add('rolling')
   const duration = reduce.matches ? 0 : 4150
   let tick = -1

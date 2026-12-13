@@ -1,7 +1,13 @@
 const { chromium } = require('@playwright/test'),
   assert = require('node:assert/strict')
 ;(async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME_BIN })
+  const b = await chromium.launch({
+    executablePath: process.env.CHROME_BIN,
+    args: [
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
+  })
   try {
     const url = process.env.TABLE_URL || 'http://127.0.0.1:3183/drop-questions/'
     const [a, g] = await Promise.all(
@@ -57,6 +63,20 @@ const { chromium } = require('@playwright/test'),
     console.log('Chat and reaction delivered')
     await a.getByText('♡ Son soruyu bu cihazda sakla').click()
     await a.getByText('♥ Kaydedildi').waitFor()
+    await g.getByText('Sesli not · 6 sn', { exact: true }).click()
+    await g.getByText('Kaydı bitir', { exact: true }).waitFor()
+    await g.waitForTimeout(1250)
+    await g.getByText('Kaydı bitir', { exact: true }).click()
+    await g.getByText('Sesli notu gönder', { exact: true }).click()
+    const playNote = a.getByText('▶ Dinle', { exact: true })
+    await playNote.click()
+    await a.waitForFunction(
+      () => document.querySelector('#lines button')?.disabled,
+    )
+    await a.waitForFunction(
+      () => document.querySelector('#lines button')?.disabled === false,
+    )
+    console.log('Voice note sent and decoded')
     await a.click('#chat .row button')
     await g.click('#chat .row button')
     await g.context().setOffline(true)

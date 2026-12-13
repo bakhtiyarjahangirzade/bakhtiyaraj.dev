@@ -1,4 +1,5 @@
 import { getClient } from '/games/shared/net.js'
+import { album } from './postcards.mjs'
 import { book } from './keepsakes.mjs'
 const $ = (id) => document.getElementById(id)
 const add = (root, tag, text = '') => {
@@ -205,6 +206,12 @@ async function friends(data) {
           add(col, 'strong', String(value))
           add(col, 'small', label)
         }
+        action(
+          item,
+          'İkimizin alanı',
+          () => album(friend, () => friends()),
+          true,
+        )
         action(item, 'Anı defterim', book)
       }
       if (!friend.accepted && friend.incoming)

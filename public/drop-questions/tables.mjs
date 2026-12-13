@@ -92,6 +92,13 @@ export async function seatRoom(
     lastSent[i] = Date.now()
     const note = {
       name: peers[i].nick,
+      ...(!open &&
+      cap === 2 &&
+      typeof data.voice === 'string' &&
+      data.voice.length <= 37000 &&
+      /^[\w+/=]+$/.test(data.voice)
+        ? { voice: data.voice }
+        : {}),
       text: data.text.trim().slice(0, 240),
       turn:
         Number.isInteger(data.turn) && data.turn > 0 && data.turn <= 16

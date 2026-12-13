@@ -49,6 +49,41 @@ $('sound').onclick = () => {
     fx('tap')
   } else ctx?.suspend()
 }
+let ambientTimer, ambientGain
+function ambience(on) {
+  clearInterval(ambientTimer)
+  if (ambientGain && ctx)
+    ambientGain.gain.setTargetAtTime(0, ctx.currentTime, 0.25)
+  if (!on || !enabled) return
+  unlock()
+  const gain = (ambientGain = ctx.createGain())
+  gain.gain.value = 0.028
+  gain.connect(ctx.destination)
+  let index = 0
+  function chord() {
+    const time = ctx.currentTime
+    for (const [j, hz] of [
+      [110, 164.81, 246.94, 329.63],
+      [87.31, 130.81, 220, 329.63],
+      [98, 146.83, 196, 293.66],
+      [82.41, 123.47, 196, 246.94],
+    ][index++ % 4].entries()) {
+      const osc = ctx.createOscillator(),
+        level = ctx.createGain()
+      const at = time + j * 0.72
+      osc.frequency.value = hz
+      level.gain.setValueAtTime(0, at)
+      level.gain.linearRampToValueAtTime(0.64, at + 1)
+      level.gain.exponentialRampToValueAtTime(0.001, at + 7)
+      osc.connect(level)
+      level.connect(gain)
+      osc.start(at)
+      osc.stop(at + 7.2)
+    }
+  }
+  chord()
+  ambientTimer = setInterval(chord, 5200)
+}
 function fx(name, pan = 0) {
   if (!enabled || !ctx) return
   const t = ctx.currentTime,
@@ -79,6 +114,19 @@ function fx(name, pan = 0) {
     s.start(at, tone ? 0 : Math.random() * 0.4)
     s.stop(at + dur)
   }
+  if (name === 'coin')
+    for (const [i, t] of [0, 0.068, 0.129, 0.17].entries())
+      grain(t, 0.29 - i * 0.033, 2060 + i * 172, 0.05, true)
+  if (name === 'tumbler')
+    for (const [i, t] of [0, 0.14, 0.245, 0.31, 0.355, 0.395].entries()) {
+      grain(t, 0.075, 940 + i * 164, 0.085)
+      grain(t, 0.084, 460 + i * 35, 0.045, true)
+    }
+  if (name === 'wood')
+    for (const [i, t] of [0, 0.12, 0.205, 0.26, 0.298].entries()) {
+      grain(t, 0.084, 260 + i * 45, 0.08 - i * 0.012, true)
+      grain(t, 0.058, 1820, 0.052 - i * 0.008)
+    }
   if (name === 'tick') {
     grain(0, 0.041, 1450, 0.078)
     grain(0.003, 0.051, 620, 0.034, true)
@@ -176,6 +224,7 @@ const rules = {
     'İki doğru ve bir yalan yaz. Yalanı bulan +2, her yanlış tahmin için anlatan +1 alır. Herkes iki kez anlatır.',
   risk: 'Beş puanla başla. Soruyu görmeden 0–3 puan seç. Cevaptan sonra zar sonucu belirler. Pas ücretsiz.',
 }
+import { lounge } from './lounge.mjs'
 const lobby = $('lobby'),
   arena = $('arena')
 import { focusTurn } from './talk.mjs'
@@ -249,7 +298,10 @@ function endRound(ticket) {
 window.addEventListener('hashchange', () => {
   if (parseInvite(location.hash)) location.reload()
 })
-const invited = location.hash.includes('=') ? '' : location.hash.slice(1)
+const nightLink = /^#night-[\w-]{36}$/.test(location.hash)
+const invited =
+  location.hash.includes('=') || nightLink ? '' : location.hash.slice(1)
+lounge({ fx, unlock, complete, ambience })
 if (invited) history.replaceState(null, '', location.pathname)
 import { dial as gauge } from './duet.mjs'
 function cover(node, id) {
@@ -337,6 +389,13 @@ function form(game = 'wheel', code = '', manual = false) {
 $('game').onchange = limit
 $('kind').onchange = details
 $('code').oninput = () => {
+  const match = $('code')
+    .value.trim()
+    .match(/(?:^|#)night-([\w-]{36})$/)
+  if (match) {
+    location.hash = 'night-' + match[1]
+    return
+  }
   room = parseInvite($('code').value)
   details()
 }
@@ -359,10 +418,26 @@ $('guide').onclick = () => {
   $('modal').showModal()
 }
 if (invited) form('wheel', invited, !parseInvite(invited))
+import { moderate } from './postcards.mjs'
 function renderRooms(list) {
+  let muted = []
+  try {
+    muted = JSON.parse(localStorage.getItem('dq.muted') || '[]')
+  } catch {}
+  if (list) list = list.filter((i) => !muted.includes(i.nick))
   $('rooms').replaceChildren()
   $('activeCount').textContent = list?.length || ''
   $('count').textContent = list ? list.length + ' oda' : ''
+  if (muted.length)
+    btn(
+      $('rooms'),
+      'Gizlenen adları göster',
+      () => {
+        localStorage.removeItem('dq.muted')
+        location.reload()
+      },
+      '',
+    )
   if (!list || !list.length) {
     el(
       'p',
@@ -378,6 +453,7 @@ function renderRooms(list) {
     el('strong', text, games[info.game].title)
     el('small', text, info.nick + ' · ' + info.count + '/' + info.cap)
     btn(row, 'Katıl', () => form(info.game, info.code))
+    moderate(row, info)
   }
 }
 const directoryReady = directory(renderRooms).catch(() => {
@@ -391,7 +467,7 @@ try {
   sessionStorage.removeItem('dq.again')
 } catch {}
 const old = again || previous()
-if (old && !invited) {
+if (old && !invited && !nightLink) {
   form(old.room.game, old.host ? '' : old.room.code)
   resumeRoom(old.room, old.host, old.profile, again ? undefined : old)
 }

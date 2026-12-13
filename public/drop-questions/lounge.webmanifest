@@ -1,0 +1,18 @@
+{
+  "name": "Drop Questions · Bu Gece",
+  "short_name": "Drop",
+  "lang": "tr",
+  "start_url": "/drop-questions/",
+  "scope": "/drop-questions/",
+  "display": "standalone",
+  "theme_color": "#110d11",
+  "background_color": "#110d11",
+  "icons": [
+    {
+      "src": "lounge.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
