@@ -2,7 +2,7 @@ const { chromium } = require('@playwright/test'),
   ok = require('node:assert/strict')
 ;(async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_BIN })
-  const url = process.env.TABLE_URL || 'http://127.0.0.1:3000/questions/'
+  const url = process.env.TABLE_URL || 'http://127.0.0.1:3000/drop-questions/'
   const a = await b.newPage({ viewport: { width: 1080, height: 840 } }),
     g = await b.newPage({ viewport: { width: 390, height: 844 } })
   for (let x of [a, g]) {

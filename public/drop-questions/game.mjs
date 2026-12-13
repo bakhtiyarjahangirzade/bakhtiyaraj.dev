@@ -178,7 +178,7 @@ $('join').onsubmit = async (e) => {
   }
   unlock()
   fx('paper')
-  const url = location.origin + '/questions/#' + code
+  const url = location.origin + '/drop-questions/#' + code
   entry.replaceChildren($('letter'))
   el('h1', entry, host ? 'Partnerini davet et' : 'Masaya katılıyorsun')
   if (host) {
@@ -227,7 +227,7 @@ $('join').onsubmit = async (e) => {
           port = { postMessage: transmit }
           return receive
         }
-        worker = new Worker('/questions/dealer.mjs', { type: 'module' })
+        worker = new Worker('/drop-questions/dealer.mjs', { type: 'module' })
         const seats = [new MessageChannel(), new MessageChannel()]
         seats[0].port1.onmessage = (e) => receive(e.data)
         seats[1].port1.onmessage = (e) => transmit(e.data)
@@ -703,7 +703,7 @@ function receive(data) {
       feed.scrollTop = feed.scrollHeight
       fx('send')
       btn(current, 'Yeni oyun', () => {
-        location.replace('/questions/?new=' + Date.now())
+        location.replace('/drop-questions/?new=' + Date.now())
       })
   }
 }

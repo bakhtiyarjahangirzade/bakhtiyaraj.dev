@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { library, drawSet } from '../public/questions/questions.mjs'
+import { library, drawSet } from '../public/drop-questions/questions.mjs'
 test('questions are complete and distinct', () => {
   const all = Object.values(library).flat()
   assert.equal(new Set(all).size, 96)

@@ -3,11 +3,13 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": null,
+  "redirects": [
+    { "source": "/questions", "destination": "/drop-questions/", "permanent": false },
+    { "source": "/questions/:path*", "destination": "/drop-questions/", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/questions", "destination": "/questions/index.html" },
-    { "source": "/questions/", "destination": "/questions/index.html" },
-    { "source": "/questions/drop-questions", "destination": "/questions/index.html" },
-    { "source": "/questions/drop-questions/", "destination": "/questions/index.html" },
+    { "source": "/drop-questions", "destination": "/drop-questions/index.html" },
+    { "source": "/drop-questions/", "destination": "/drop-questions/index.html" },
     {
       "source": "/Luna/",
       "destination": "/Luna/index.html"
@@ -84,3 +86,4 @@
     }
   ]
 }
+
