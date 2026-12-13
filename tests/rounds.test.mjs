@@ -79,3 +79,42 @@ test('risk rejects overspending and allows a free pass', () => {
   act(1, 'reply', { text: 'hello' })
   assert.equal(views[1].scores[1], 3)
 })
+import { wheelDeck, wheelLabels } from '../public/drop-questions/wheel-deck.mjs'
+import { library } from '../public/drop-questions/questions.mjs'
+test('wheel deck is exclusive, complete and unique', () => {
+  const all = Object.values(wheelDeck).flat(),
+    other = new Set(Object.values(library).flat())
+  assert.equal(new Set(all).size, 180)
+  assert.equal(all.length, 180)
+  for (const set of Object.values(wheelDeck)) assert.equal(set.length, 20)
+  assert.ok(all.every((x) => x.endsWith('?') && !other.has(x)))
+})
+test('selected subjects only including reverse and mutual consent', () => {
+  for (const allow of [false, true]) {
+    const labels = wheelLabels(['Çekim', 'Mahrem'], allow)
+    assert.equal(labels.length, 10)
+    assert.equal(labels.includes('Mahrem'), allow)
+    assert.deepEqual(labels.slice(-2), ['Pas', 'Reverse'])
+    assert.throws(() => wheelLabels([], allow))
+    for (let i = 0; i < 10; i++) {
+      let state
+      const play = startGame(
+        'wheel',
+        ['A', 'B'],
+        allow,
+        (_, s) => (state = s),
+        () => i / 10,
+        ['Çekim'],
+      )
+      play(0, { type: 'spin', turn: 0 })
+      if (i !== 8) {
+        assert.equal(state.category, 'Çekim')
+        assert.ok(wheelDeck.Çekim.includes(state.question))
+        play(state.answerer, { type: 'reply', turn: 0, text: 'yanıt' })
+        assert.equal(state.log[0].category, 'Çekim')
+        assert.equal(state.log[0].reverse, i === 9)
+        assert.equal(state.log[0].turn, 1)
+      }
+    }
+  }
+})

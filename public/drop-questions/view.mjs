@@ -12,88 +12,13 @@ const button = (root, text, fn, cls = 'hot') => {
   return b
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const later = (t) => new Promise((r) => setTimeout(r, reduced.matches ? 0 : t))
-function dial(board, labels) {
-  const shell = el('div', board, '', 'dial')
-  const circle = el('div', shell, '', 'disc')
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', '-210 -210 420 420')
-  circle.append(svg)
-  function shape(tag, attrs, parent = svg) {
-    const n = document.createElementNS(svg.namespaceURI, tag)
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v)
-    parent.append(n)
-    return n
-  }
-  shape('circle', {
-    r: 203,
-    fill: '#291c22',
-    stroke: '#c99975',
-    'stroke-width': 3,
-  })
-  labels.forEach((text, i) => {
-    const g = shape('g', { transform: 'rotate(' + 36 * i + ')' })
-    shape(
-      'path',
-      {
-        d: 'M0 0 L-59.33 -182.6 A192 192 0 0 1 59.33 -182.6 Z',
-        fill:
-          i === 9
-            ? '#9b6039'
-            : i === 8
-              ? '#554149'
-              : i % 2
-                ? '#241b23'
-                : '#841e3c',
-        stroke: '#cf9c74',
-        'stroke-width': 1,
-      },
-      g,
-    )
-    shape('circle', { cx: 0, cy: -178, r: 3.3, fill: '#e8c99a' }, g)
-    shape(
-      'text',
-      {
-        x: 0,
-        y: -130,
-        fill: '#fff3df',
-        'text-anchor': 'middle',
-        'font-size': 15,
-        'font-weight': 600,
-      },
-      g,
-    ).textContent = text
-    shape(
-      'text',
-      {
-        x: 0,
-        y: -92,
-        fill: '#f2cca2',
-        'text-anchor': 'middle',
-        'font-size': 23,
-      },
-      g,
-    ).textContent = ['✦', '♥', '♠', '☾', '✧', '◆', '♣', '♡', '–', '↺'][i]
-  })
-  shape('circle', {
-    r: 56,
-    fill: '#140e14',
-    stroke: '#cfa987',
-    'stroke-width': 3,
-  })
-  el('span', shell, '', 'needle')
-  return { circle, shell }
-}
+import { wheelView } from './wheel.mjs'
 export function gameView(root, send, fx, onComplete) {
-  let spinTurn = -1,
-    rot = 0,
-    version = 0,
+  let wheel,
     board,
     controls,
     log,
     score,
-    disc,
-    hub,
     busy,
     completed = false
   const act = (s, type, fields = {}) => {
@@ -114,14 +39,12 @@ export function gameView(root, send, fx, onComplete) {
     controls = el('div', right)
     controls.setAttribute('aria-live', 'polite')
     log = el('div', right, '', 'journal')
-    if (s.game === 'wheel') {
-      let d = dial(board, s.labels)
-      disc = d.circle
-      hub = button(d.shell, 'Çevir', () => {}, 'hub')
-    }
   }
   return async function show(s) {
-    const current = ++version
+    if (s.game === 'wheel') {
+      wheel ??= wheelView(root, send, fx, onComplete)
+      return wheel(s)
+    }
     busy = false
     if (!board) setup(s)
     const { game, turn, actor, seat, phase } = s
@@ -150,40 +73,7 @@ export function gameView(root, send, fx, onComplete) {
     function go(t, type, fields = {}, cls = 'hot') {
       return button(controls, t, () => act(s, type, fields), cls)
     }
-    if (game === 'wheel') {
-      hub.disabled = !mine || phase !== 'spin'
-      hub.onclick = () => act(s, 'spin')
-      hub.textContent = phase === 'spin' ? 'Çevir' : '♥'
-      if (s.segment !== undefined && spinTurn !== turn) {
-        spinTurn = turn
-        const to = rot + 1440 + ((360 - ((rot + 36 * s.segment) % 360)) % 360)
-        const ms = reduced.matches ? 0 : 3400
-        title('Çark dönüyor…')
-        const from = rot
-        rot = to
-        disc.style.transform = 'rotate(' + to + 'deg)'
-        if (ms) {
-          const frames = Array.from({ length: 101 }, (_, i) => ({
-            transform:
-              'rotate(' +
-              (from + (to - from) * (1 - (1 - i / 100) ** 3)) +
-              'deg)',
-          }))
-          disc.animate(frames, { duration: ms })
-          for (let v = 18; v < to - from; v += 36)
-            setTimeout(
-              () => {
-                if (current === version) fx('key')
-              },
-              ms * (1 - Math.cbrt(1 - v / (to - from))),
-            )
-          await later(ms)
-        }
-        if (version !== current) return
-        controls.replaceChildren()
-        fx('land')
-      }
-    } else board.replaceChildren()
+    board.replaceChildren()
     if (game === 'risk') {
       const die = el('div', board, s.die ? '⚀⚁⚂⚃⚄⚅'[s.die - 1] : '⚄', 'die')
       if (s.die && !reduced.matches) {
@@ -222,13 +112,6 @@ export function gameView(root, send, fx, onComplete) {
         onComplete()
       }
       return
-    }
-    if (phase === 'spin') {
-      title(mine ? 'Çarkı çevir.' : who(actor) + ' çevirecek.')
-      note(
-        'Soruyu sıradaki oyuncu cevaplar. Reverse gelirse çeviren cevaplar. Pas gelirse sıra geçer.',
-      )
-      if (mine) go('Çevir', 'spin')
     }
     if (phase === 'stake') {
       title(mine ? 'Kaç puan riske edersin?' : who(actor) + ' karar veriyor.')
@@ -329,13 +212,11 @@ export function gameView(root, send, fx, onComplete) {
     }
     if (phase === 'reveal') {
       title(
-        game === 'wheel'
-          ? s.labels[s.segment]
-          : s.lie !== undefined
-            ? 'Kartlar açıldı.'
-            : s.die
-              ? 'Zar · ' + s.die
-              : 'Pas',
+        s.lie !== undefined
+          ? 'Kartlar açıldı.'
+          : s.die
+            ? 'Zar · ' + s.die
+            : 'Pas',
       )
       if (s.delta)
         note(

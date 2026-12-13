@@ -13,7 +13,10 @@
   />
   <script src="/vendor/supabase.js"></script>
   <script type="module" src="/drop-questions/game.mjs"></script>
-  <link rel="stylesheet" href="/drop-questions/lobby.css" />
+  <link rel="stylesheet" href="/drop-questions/lobby.css" /><link
+    rel="stylesheet"
+    href="/drop-questions/wheel.css"
+  />
   <header>
     <a class="brand" href="/drop-questions/"
       ><svg aria-hidden="true" viewBox="0 0 24 30" width="17">
@@ -84,6 +87,7 @@
         aria-label="Davet kodu"
         autocomplete="off"
       />
+      <div id="wheelTopics" hidden></div>
       <p id="rules"></p>
       <input
         id="nick"

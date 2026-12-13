@@ -1,3 +1,4 @@
+import { wheelDeck, wheelLabels } from './wheel-deck.mjs'
 import { library } from './questions.mjs'
 export const games = {
   wheel: {
@@ -21,7 +22,14 @@ export const games = {
     label: 'Puanını seç, soruyu yanıtla ve zarı at.',
   },
 }
-export function startGame(game, names, extra, emit, random = Math.random) {
+export function startGame(
+  game,
+  names,
+  extra,
+  emit,
+  random = Math.random,
+  selected,
+) {
   const count = names.length
   if (
     !['wheel', 'bluff', 'risk'].includes(game) ||
@@ -32,7 +40,10 @@ export function startGame(game, names, extra, emit, random = Math.random) {
   const categories = Object.keys(library).filter(
     (x) => x !== (extra ? 'Uyum' : 'Mahrem'),
   )
-  const labels = [...categories, 'Pas', 'Reverse']
+  const labels =
+    game === 'wheel'
+      ? wheelLabels(selected, extra)
+      : [...categories, 'Pas', 'Reverse']
   const scores = names.map(() => (game === 'risk' ? 5 : 0)),
     log = [],
     bags = {}
@@ -47,7 +58,8 @@ export function startGame(game, names, extra, emit, random = Math.random) {
     return Math.floor(random() * n)
   }
   function take(cat) {
-    if (!bags[cat]?.length) bags[cat] = [...library[cat]]
+    if (!bags[cat]?.length)
+      bags[cat] = [...(game === 'wheel' ? wheelDeck : library)[cat]]
     return bags[cat].splice(pick(bags[cat].length), 1)[0]
   }
   function reset() {
@@ -81,7 +93,15 @@ export function startGame(game, names, extra, emit, random = Math.random) {
     )
   }
   function finish(answer, who = actor) {
-    log.push({ who, question: state.question || 'Pas', answer })
+    log.push({
+      turn: turn + 1,
+      actor,
+      reverse: state.segment === 9,
+      category: state.category || 'Pas',
+      who,
+      question: state.question || 'Pas',
+      answer,
+    })
     state.phase = 'reveal'
   }
   reset()
@@ -104,7 +124,7 @@ export function startGame(game, names, extra, emit, random = Math.random) {
       state.segment = segment
       if (segment === 8) finish('Çark pas geldi.')
       else {
-        state.category = categories[segment === 9 ? pick(8) : segment]
+        state.category = labels[segment === 9 ? pick(8) : segment]
         state.question = take(state.category)
         state.answerer = segment === 9 ? actor : (actor + 1) % count
         state.phase = 'answer'

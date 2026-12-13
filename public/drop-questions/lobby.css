@@ -246,37 +246,6 @@ dialog::backdrop {
 .journal article {
   padding: 12px 0;
 }
-.dial {
-  width: min(100%, 480px, 59vh);
-  aspect-ratio: 1;
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin-top: 16px;
-  filter: drop-shadow(0 16px 24px #0006);
-}
-.disc {
-  position: absolute;
-  inset: 0;
-}
-.disc svg {
-  display: block;
-  width: 100%;
-}
-.needle {
-  position: absolute;
-  top: -2%;
-  width: 7%;
-  height: 11%;
-  background: linear-gradient(
-    90deg,
-    #d4975d,
-    #fff2cb 48%,
-    #ac6b44 52%,
-    #efd2a7
-  );
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
 .hub {
   background: radial-gradient(#9f2946, #551323);
   color: #fff3dd;
@@ -385,10 +354,7 @@ dialog::backdrop {
   .arena {
     padding-top: 16px;
   }
-  .dial {
-    width: min(84vw, 40svh);
-    margin-top: 24px;
-  }
+
   .panel {
     padding-top: 18px;
   }

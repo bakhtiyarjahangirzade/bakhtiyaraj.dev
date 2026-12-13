@@ -90,10 +90,22 @@ export async function seatRoom(
       return
     }
     local = begin((msg) => action(0, msg), ticket)
-    action = startGame(game, names, extra, (i, view) => {
-      if (i === 0) local(view)
-      else links[i]({ view, ticket })
-    })
+    let selected
+    if (game === 'wheel' && profile.topics) {
+      selected = [...profile.topics]
+      if (extra) selected = [...selected.slice(0, 7), 'Mahrem']
+    }
+    action = startGame(
+      game,
+      names,
+      extra,
+      (i, view) => {
+        if (i === 0) local(view)
+        else links[i]({ view, ticket })
+      },
+      Math.random,
+      selected,
+    )
   }
   function showSeats() {
     if (started) return

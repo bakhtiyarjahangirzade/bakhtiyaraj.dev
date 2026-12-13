@@ -1,3 +1,4 @@
+import { topicPicker } from './wheel.mjs'
 const art =
   '<svg viewBox="0 0 160 222" fill="none" stroke="currentColor">' +
   Array.from(
@@ -79,6 +80,15 @@ function fx(name, pan = 0) {
     s.start(at, tone ? 0 : Math.random() * 0.4)
     s.stop(at + dur)
   }
+  if (name === 'tick') {
+    grain(0, 0.041, 1450, 0.078)
+    grain(0.003, 0.051, 620, 0.034, true)
+  }
+  if (name === 'win') {
+    ;[392, 493.88, 587.33, 783.99].forEach((hz, i) =>
+      grain(0.074 * i, 0.36, hz, 0.054, true),
+    )
+  }
   if (name === 'key') {
     grain(0, 0.034, 2400 + Math.random() * 2000, 0.036)
     grain(0.006, 0.026, 560 + Math.random() * 80, 0.013, true)
@@ -159,7 +169,7 @@ import { gameView } from './view.mjs'
 import { social, complete } from './social.mjs'
 const rules = {
   wheel:
-    'Sekiz konu, Pas ve Reverse. Normalde sıradaki oyuncu cevaplar. Reverse gelirse soruyu çeviren cevaplar. Her yanıt +3, pas 0.',
+    'Çark’a özel 180 soru. Sekiz soru dilimi, Pas ve Reverse. Normalde sıradaki oyuncu cevaplar. Reverse gelirse soruyu çeviren cevaplar. Her yanıt +3, pas 0.',
   seal: 'İki gizli ceza zarfı, dokuz kart. Yanıt +3, pas 0, kara kart −5. Joker sadece sana ipucu verir. Düşük puanlı oyuncu bir zarf açar.',
   bluff:
     'İki doğru ve bir yalan yaz. Yalanı bulan +2, her yanlış tahmin için anlatan +1 alır. Herkes iki kez anlatır.',
@@ -191,6 +201,7 @@ for (const [id, g] of Object.entries(games)) {
   const opt = el('option', $('game'), g.title)
   opt.value = id
 }
+const picker = topicPicker($('wheelTopics'), $('extra'), $('create'))
 function details() {
   const id = joining ? room?.game : $('game').value
   const open = joining ? room?.open : $('kind').value === 'open'
@@ -204,6 +215,7 @@ function details() {
     rules[id] || 'Davet bağlantısını veya oda kodunu yapıştır.'
   $('opt').hidden = open || !id || id === 'bluff'
   if ($('opt').hidden) $('extra').checked = false
+  picker.toggle(!joining && id === 'wheel')
   $('safety').textContent = open
     ? 'Takma adın odada görünür. Mahrem kategori kapalıdır. Kişisel bilgilerini paylaşma.'
     : (id === 'bluff' ? '' : 'Mahrem sorular sadece herkes seçerse gelir. ') +
@@ -256,7 +268,7 @@ $('guide').onclick = () => {
   el(
     'small',
     $('inside'),
-    '324 soru · Odayı kuran oyuncunun cihazı oyunu yönetir. Sekmeleri açık tutun, sayfayı yenilemeyin. Yalnızca güvendiğiniz kişilerle özel içerik paylaşın.',
+    'Çark’a özel 180 soru ve diğer oyunlar için 324 soru · Odayı kuran oyuncunun cihazı oyunu yönetir. Sekmeleri açık tutun, sayfayı yenilemeyin. Yalnızca güvendiğiniz kişilerle özel içerik paylaşın.',
   )
   $('modal').showModal()
 }
@@ -308,6 +320,10 @@ $('join').onsubmit = async (e) => {
     return
   }
   if (room.open || room.game === 'bluff') profile.extra = false
+  if (host && room.game === 'wheel') {
+    profile.topics = picker.value()
+    if (!profile.topics.length) return
+  }
   unlock()
   fx('paper')
   $('create').disabled = true
