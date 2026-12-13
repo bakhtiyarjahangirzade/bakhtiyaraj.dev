@@ -89,10 +89,6 @@ function fx(name, pan = 0) {
       grain(0.074 * i, 0.36, hz, 0.054, true),
     )
   }
-  if (name === 'key') {
-    grain(0, 0.034, 2400 + Math.random() * 2000, 0.036)
-    grain(0.006, 0.026, 560 + Math.random() * 80, 0.013, true)
-  }
   if (name === 'slide' || name === 'flip') {
     grain(0, 0.24, 3100, 0.095)
     grain(0.045, 0.15, 7400, 0.04)
@@ -151,7 +147,6 @@ function input(root, label, max) {
   t.maxLength = max
   t.autocomplete = 'off'
   t.spellcheck = false
-  t.oninput = () => fx('key')
   return t
 }
 let names = []

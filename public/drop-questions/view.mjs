@@ -135,7 +135,6 @@ export function gameView(root, send, fx, onComplete) {
         })
         submit.disabled = true
         t.oninput = () => {
-          fx('key')
           submit.disabled = !t.value.trim()
         }
         go('Pas geç', 'pass', {}, '')
@@ -167,7 +166,6 @@ export function gameView(root, send, fx, onComplete) {
           inputs.forEach(
             (t) =>
               (t.oninput = () => {
-                fx('key')
                 submit.disabled =
                   inputs.some((x) => !x.value.trim()) ||
                   new Set(

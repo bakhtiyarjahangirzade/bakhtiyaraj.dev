@@ -14,6 +14,14 @@ const ok = require('node:assert/strict')
   )
   const [a, g] = pages
   for (const x of pages) {
+    await x.addInitScript(() => {
+      window.soundStarts = 0
+      const start = AudioScheduledSourceNode.prototype.start
+      AudioScheduledSourceNode.prototype.start = function (...args) {
+        window.soundStarts++
+        return start.apply(this, args)
+      }
+    })
     x.setDefaultTimeout(11000)
     x.on('pageerror', console.error)
   }
@@ -78,7 +86,9 @@ const ok = require('node:assert/strict')
       if (answers === 0) await shot(actor, 'answer')
       const value = 'Yanıt numarası ' + (i + 1)
       await actor.tap('.w-prompt textarea')
-      await actor.fill('.w-prompt textarea', value)
+      const sounds = await actor.evaluate(() => window.soundStarts)
+      await actor.locator('.w-prompt textarea').pressSequentially(value)
+      ok.equal(await actor.evaluate(() => window.soundStarts), sounds)
       ok(!(await other.innerText('body')).includes(value))
       await actor.tap('.archive')
       await actor.tap('dialog[open] button')
@@ -101,6 +111,7 @@ const ok = require('node:assert/strict')
     if (i < 9) await pages[1 - (i % 2)].waitForSelector('.hub:enabled')
   }
   for (let page of pages) {
+    ok((await page.evaluate(() => window.soundStarts)) > 0)
     await page.waitForSelector('[data-mode=done]')
     await page.tap('.archive')
     ok.equal(await page.locator('dialog[open] article').count(), 10)

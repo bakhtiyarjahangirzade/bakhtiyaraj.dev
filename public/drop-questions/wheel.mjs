@@ -483,7 +483,6 @@ export function wheelView(root, send, fx, onComplete) {
         submit.disabled = true
         t.oninput = () => {
           submit.disabled = !t.value.trim()
-          fx('key')
         }
         t.onkeydown = (e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') sendAnswer()
