@@ -1,4 +1,5 @@
 import { getClient } from '/games/shared/net.js'
+import { book } from './keepsakes.mjs'
 const $ = (id) => document.getElementById(id)
 const add = (root, tag, text = '') => {
   const n = document.createElement(tag)
@@ -192,6 +193,20 @@ async function friends(data) {
             ? 'Arkadaşlık isteği'
             : 'Yanıt bekleniyor',
       )
+      if (friend.accepted) {
+        const duo = add(item, 'div')
+        duo.className = 'duo'
+        for (const [label, value] of [
+          ['Birlikte oyun', friend.matches || 0],
+          ['Seri', friend.days],
+          ['En uzun seri', friend.best || friend.days],
+        ]) {
+          const col = add(duo, 'div')
+          add(col, 'strong', String(value))
+          add(col, 'small', label)
+        }
+        action(item, 'Anı defterim', book)
+      }
       if (!friend.accepted && friend.incoming)
         action(
           item,
@@ -236,6 +251,7 @@ async function friends(data) {
   })
 }
 export function social() {
+  $('book').onclick = book
   $('account').onclick = () =>
     signed ? friends().catch(() => notice('Liste alınamadı.')) : login(false)
   $('register').onclick = () => login(true)

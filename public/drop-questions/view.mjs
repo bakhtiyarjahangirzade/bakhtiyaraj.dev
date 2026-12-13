@@ -1,3 +1,4 @@
+import { duet } from './duet.mjs'
 import { games } from './rounds.mjs'
 const el = (tag, parent, text = '', cls = '') => {
   const n = document.createElement(tag)
@@ -14,6 +15,7 @@ const button = (root, text, fn, cls = 'hot') => {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 import { wheelView } from './wheel.mjs'
 export function gameView(root, send, fx, onComplete) {
+  let draft, draftTurn
   let wheel,
     board,
     controls,
@@ -110,6 +112,23 @@ export function gameView(root, send, fx, onComplete) {
       if (!completed) {
         completed = true
         onComplete()
+      }
+      return
+    }
+    if (game === 'pulse' || game === 'aces') {
+      if (draftTurn !== turn) {
+        draftTurn = turn
+        draft =
+          game === 'pulse'
+            ? { choice: 50, prediction: 50, stake: 1 }
+            : { stake: 1 }
+      }
+      duet(s, board, controls, act, fx, draft)
+      if (phase === 'reveal') {
+        if (mine)
+          go(turn + 1 === s.max ? 'Sonuçları gör' : 'Sonraki tur', 'next')
+        else note(who(actor) + ' turu kapatacak.')
+        fx('send')
       }
       return
     }

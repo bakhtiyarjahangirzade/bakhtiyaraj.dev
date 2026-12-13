@@ -33,6 +33,10 @@ const { chromium } = require('@playwright/test'),
     z = 0,
     passed = false
   for (let k = 0; k < 9; k++) {
+    if (k === 4) {
+      await Promise.all(pages.map((page) => page.reload()))
+      for (const page of pages) await page.waitForSelector('#grid .played')
+    }
     let p = pages[k % 2],
       other = pages[1 - (k % 2)]
     for (let x of pages)

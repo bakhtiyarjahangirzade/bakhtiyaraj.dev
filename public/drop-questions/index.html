@@ -17,6 +17,7 @@
     rel="stylesheet"
     href="/drop-questions/wheel.css"
   />
+  <link rel="stylesheet" href="/drop-questions/night.css" />
   <header>
     <a class="brand" href="/drop-questions/"
       ><svg aria-hidden="true" viewBox="0 0 24 30" width="17">
@@ -42,26 +43,38 @@
   </header>
   <section id="lobby">
     <div class="intro">
-      <h1>Bu gece ne oynasak?</h1>
+      <div class="night-art" aria-hidden="true"></div>
+      <h1>Bu gece<br />ne oynasak?</h1>
       <p>
-        Bir masa kur, arkadaşlarını davet et ya da açık bir odaya katıl. Oynamak
-        için takma adın yeter.
+        Bir masa kur, davetini gönder. Ayrı şehirlerde bile aynı masada oynayın.
+        Takma adınız yeter.
       </p>
       <div class="actions">
         <button id="new" class="hot">Oda kur</button
         ><button id="bycode">Kodla katıl</button>
       </div>
     </div>
-    <div class="row">
-      <h2>Oyunlar</h2>
-      <small>2–8 kişi · 18+</small>
+    <nav class="tabs" aria-label="Lobi">
+      <button id="allGames" aria-pressed="true">Oyunlar</button>
+      <button id="openRooms" aria-pressed="false">
+        Açık odalar <span id="activeCount"></span>
+      </button>
+      <button id="book">Anı defterim</button>
+    </nav>
+    <div id="shelf">
+      <div class="row">
+        <h2>Bu gecenin oyunları</h2>
+        <small>2–8 kişi · 18+</small>
+      </div>
+      <div id="games"></div>
     </div>
-    <div id="games"></div>
-    <div class="row">
-      <h2>Açık odalar</h2>
-      <small id="count" aria-live="polite"></small>
+    <div id="publicTables">
+      <div class="row">
+        <h2>Açık odalar</h2>
+        <small id="count" aria-live="polite"></small>
+      </div>
+      <div id="rooms">Odalar aranıyor…</div>
     </div>
-    <div id="rooms">Odalar aranıyor…</div>
     <footer>
       Her turda pas hakkın var.<button id="guide">Nasıl oynanır?</button>
     </footer>

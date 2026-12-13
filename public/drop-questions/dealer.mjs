@@ -1,8 +1,8 @@
-import { drawSet } from './questions.mjs'
-function dealer() {
-  let extra = false
-  let seats = [],
-    letters = [],
+import { library } from './questions.mjs'
+import { draw } from './season.mjs'
+export function dealer(extra, deliver, stored, persist) {
+  const seats = [0, 1].map((n) => ({ postMessage: (m) => deliver(n, m) }))
+  let letters = [],
     deck = [],
     joker,
     bad,
@@ -12,6 +12,20 @@ function dealer() {
     phase = 'letters',
     loser,
     used = new Set()
+  function store() {
+    persist({
+      letters,
+      deck,
+      joker,
+      bad,
+      turn,
+      active,
+      scores,
+      phase,
+      loser,
+      used: [...used],
+    })
+  }
   function shuffle(a) {
     for (let i = a.length - 1; i; i--) {
       let j = Math.floor(Math.random() * (i + 1))
@@ -28,7 +42,11 @@ function dealer() {
       letters[p] = clean
       if (!letters[0] || !letters[1]) return
       shuffle(letters)
-      deck = drawSet(extra)
+      const topics = shuffle(
+        Object.keys(library).filter((x) => x !== 'Mahrem'),
+      ).slice(0, extra ? 6 : 8)
+      if (extra) topics.push('Mahrem', 'Mahrem')
+      deck = shuffle(topics.map((c) => draw('cards/' + c)))
       bad = Math.floor(Math.random() * 9)
       deck.splice(bad, 0, null)
       joker = (bad + 1 + Math.floor(Math.random() * 8)) % 9
@@ -36,6 +54,7 @@ function dealer() {
       send({ type: 'deal' })
       setTimeout(() => {
         phase = 'select'
+        store()
         send({ type: 'ready' })
       }, 3500)
       return
@@ -67,7 +86,11 @@ function dealer() {
               : null,
         }),
       )
-      if (i === bad) setTimeout(() => finish(-5, ''), 2150)
+      if (i === bad)
+        setTimeout(() => {
+          finish(-5, '')
+          store()
+        }, 2150)
       return
     }
     if (phase === 'answer' && active !== bad && p === turn % 2) {
@@ -111,15 +134,23 @@ function dealer() {
     })
     active = -1
   }
-  self.onmessage = (e) => {
-    extra = e.data === true
-    if (seats.length === 2) return
-    let p = seats.length,
-      port = e.ports[0]
-    seats.push(port)
-    port.onmessage = (ev) => handle(p, ev.data)
-    port.postMessage({ type: 'seat', p })
+  if (stored) {
+    ;({ letters, deck, joker, bad, turn, active, scores, phase, loser } =
+      stored)
+    used = new Set(stored.used)
+    if (phase === 'dealing') {
+      phase = 'select'
+      send({ type: 'ready' })
+    }
+    if (phase === 'answer' && active === bad)
+      setTimeout(() => {
+        finish(-5, '')
+        store()
+      }, 500)
+  } else seats.forEach((s, p) => s.postMessage({ type: 'seat', p }))
+  store()
+  return (p, msg) => {
+    handle(p, msg)
+    store()
   }
 }
-
-dealer()

@@ -27,8 +27,7 @@ let ctx,
   me,
   turn = 0,
   points = [0, 0],
-  phase = '',
-  worker
+  phase = ''
 function unlock() {
   if (!enabled) return
   if (!ctx) {
@@ -126,6 +125,10 @@ function anim(el, k, d, delay = 0) {
     })
 }
 function send(type, i, text) {
+  if (type === 'letter') {
+    cache.sealed = true
+    save()
+  }
   port.postMessage({ type, i, text })
 }
 function el(tag, root, txt, cls = '') {
@@ -163,8 +166,11 @@ import { makeInvite, parseInvite, directory, seatRoom } from './tables.mjs'
 import { gameView } from './view.mjs'
 import { social, complete } from './social.mjs'
 const rules = {
+  pulse:
+    'İkiniz de kendi heyecan seviyenizi ve diğerinin değerini gizlice işaretleyin. Tahminin 5 puan yakınsa +3, 15 için +2, 25 için +1.',
+  aces: 'Kendi asını seç, diğerinin asını tahmin et. Doğruysa bahsinin üç katını kazanırsın. Yanlışsa bahsin kadar puan kaybedersin.',
   wheel:
-    'Çark’a özel 180 soru. Sekiz soru dilimi, Pas ve Reverse. Normalde sıradaki oyuncu cevaplar. Reverse gelirse soruyu çeviren cevaplar. Her yanıt +3, pas 0.',
+    'Çark’a özel 3.240 soru ve sahne. Sekiz soru dilimi, Pas ve Reverse. Normalde sıradaki oyuncu cevaplar. Reverse gelirse soruyu çeviren cevaplar. Her yanıt +3, pas 0.',
   seal: 'İki gizli ceza zarfı, dokuz kart. Yanıt +3, pas 0, kara kart −5. Joker sadece sana ipucu verir. Düşük puanlı oyuncu bir zarf açar.',
   bluff:
     'İki doğru ve bir yalan yaz. Yalanı bulan +2, her yanlış tahmin için anlatan +1 alır. Herkes iki kez anlatır.',
@@ -172,25 +178,110 @@ const rules = {
 }
 const lobby = $('lobby'),
   arena = $('arena')
+import { focusTurn } from './talk.mjs'
+import { dealer } from './dealer.mjs'
+import { previous, remember, clearRoom, cache, save } from './resume.mjs'
 let joining = false,
   room = null,
   matchTicket,
   inPlay = false
-window.addEventListener('beforeunload', (event) => {
-  if (!inPlay) return
-  event.preventDefault()
-  event.returnValue = true
-})
+$('network').onclick = () => {
+  if (inPlay && $('network').textContent) location.reload()
+}
 function endRound(ticket) {
   inPlay = false
+  clearRoom()
+  if (room.cap === 2 && !room.open && ticket) {
+    const root =
+      room.game === 'seal'
+        ? current
+        : arena.querySelector('.panel>div') || arena.querySelector('.w-prompt')
+    const panel =
+      room.game === 'wheel' ? arena.querySelector('.w-prompt') : root
+    if (panel) {
+      let extra
+      if (['seal', 'risk', 'wheel'].includes(room.game)) {
+        const label = el('label', panel, '')
+        extra = el('input', label, '')
+        extra.type = 'checkbox'
+        el('span', label, 'Rövanşta Mahrem’e izin ver')
+      }
+      const again = btn(
+        panel,
+        'Rövanş',
+        async () => {
+          again.disabled = true
+          try {
+            const data = new TextEncoder().encode(
+              'duo-rematch:' + room.code + ':' + ticket,
+            )
+            const bits = new Uint8Array(
+              await crypto.subtle.digest('SHA-256', data),
+            )
+            const token = btoa(String.fromCharCode(...bits.slice(0, 16)))
+              .slice(0, 22)
+              .replaceAll('/', '_')
+              .replaceAll('+', '-')
+            const next = parseInvite(
+              makeInvite(room.game, 2, false).slice(0, 4) + token,
+            )
+            sessionStorage.setItem(
+              'dq.again',
+              JSON.stringify({
+                room: next,
+                profile: { ...cache.profile, extra: !!extra?.checked },
+                host: cache.host,
+              }),
+            )
+            location.reload()
+          } catch {
+            again.textContent = 'Yeni oda kur'
+            again.disabled = false
+            again.onclick = () => location.assign('/drop-questions/')
+          }
+        },
+        '',
+      )
+    }
+  }
   return complete(ticket)
 }
+window.addEventListener('hashchange', () => {
+  if (parseInvite(location.hash)) location.reload()
+})
 const invited = location.hash.includes('=') ? '' : location.hash.slice(1)
 if (invited) history.replaceState(null, '', location.pathname)
+import { dial as gauge } from './duet.mjs'
+function cover(node, id) {
+  const photo = el('span', node, '', 'photo ' + id)
+  photo.setAttribute('aria-hidden', 'true')
+  if (id === 'pulse')
+    photo.innerHTML = gauge()
+      .replaceAll('id="glass"', 'id="glassCover"')
+      .replaceAll('id="bezel"', 'id="bezelCover"')
+      .replaceAll('#glass)', '#glassCover)')
+      .replaceAll('#bezel)', '#bezelCover)')
+      .replace('50 · 50', '72 · 91')
+  if (id === 'seal') photo.innerHTML = '<i class="wax"><b>♥</b></i>'
+  if (id === 'aces')
+    for (const suit of '♣♦♠♥') {
+      const card = el('i', photo, 'A')
+      el('em', card, suit)
+      el('b', card, suit)
+    }
+}
+for (const button of [$('openRooms'), $('allGames')])
+  button.onclick = () => {
+    const rooms = button.id === 'openRooms'
+    $('shelf').hidden = rooms
+    $('openRooms').setAttribute('aria-pressed', rooms)
+    $('allGames').setAttribute('aria-pressed', !rooms)
+  }
 for (const [id, g] of Object.entries(games)) {
   const tile = btn($('games'), '', () => form(id), 'tile')
   tile.dataset.game = id
-  el('span', tile, '', 'photo ' + id)
+  cover(tile, id)
+  if (['pulse', 'aces'].includes(id)) tile.classList.add('premiere')
   el('strong', tile, g.title)
   el('small', tile, g.label)
   const opt = el('option', $('game'), g.title)
@@ -208,12 +299,12 @@ function details() {
     : 'Oda kur'
   $('rules').textContent =
     rules[id] || 'Davet bağlantısını veya oda kodunu yapıştır.'
-  $('opt').hidden = open || !id || id === 'bluff'
+  $('opt').hidden = open || !id || ['bluff', 'pulse', 'aces'].includes(id)
   if ($('opt').hidden) $('extra').checked = false
   picker.toggle(!joining && id === 'wheel')
   $('safety').textContent = open
     ? 'Takma adın odada görünür. Mahrem kategori kapalıdır. Kişisel bilgilerini paylaşma.'
-    : (id === 'bluff' ? '' : 'Mahrem sorular sadece herkes seçerse gelir. ') +
+    : ($('opt').hidden ? '' : 'Mahrem sorular sadece herkes seçerse gelir. ') +
       'Kurucunun sekmesi açık kalmalı.'
 }
 function limit() {
@@ -263,13 +354,14 @@ $('guide').onclick = () => {
   el(
     'small',
     $('inside'),
-    'Çark’a özel 180 soru ve diğer oyunlar için 324 soru · Odayı kuran oyuncunun cihazı oyunu yönetir. Sekmeleri açık tutun, sayfayı yenilemeyin. Yalnızca güvendiğiniz kişilerle özel içerik paylaşın.',
+    '504 sabit soru ve 6.800 sahne kombinasyonu. Aynı kurucunun tarayıcısında her deste bitene kadar aynı metin tekrarlanmaz. · Odayı kuran oyuncunun cihazı oyunu yönetir. Sekme yenilenirse masaya otomatik dönersin. Geçici veriler oyun bitince temizlenir. Yalnızca güvendiğiniz kişilerle özel içerik paylaşın.',
   )
   $('modal').showModal()
 }
 if (invited) form('wheel', invited, !parseInvite(invited))
 function renderRooms(list) {
   $('rooms').replaceChildren()
+  $('activeCount').textContent = list?.length || ''
   $('count').textContent = list ? list.length + ' oda' : ''
   if (!list || !list.length) {
     el(
@@ -281,7 +373,7 @@ function renderRooms(list) {
   }
   for (let info of list) {
     const row = el('div', $('rooms'), '', 'row room')
-    el('span', row, '', 'photo ' + info.game)
+    cover(row, info.game)
     const text = el('div', row)
     el('strong', text, games[info.game].title)
     el('small', text, info.nick + ' · ' + info.count + '/' + info.cap)
@@ -293,6 +385,16 @@ const directoryReady = directory(renderRooms).catch(() => {
   return null
 })
 social()
+let again
+try {
+  again = JSON.parse(sessionStorage.getItem('dq.again'))
+  sessionStorage.removeItem('dq.again')
+} catch {}
+const old = again || previous()
+if (old && !invited) {
+  form(old.room.game, old.host ? '' : old.room.code)
+  resumeRoom(old.room, old.host, old.profile, again ? undefined : old)
+}
 $('join').onsubmit = async (e) => {
   e.preventDefault()
   const profile = { nick: $('nick').value.trim(), extra: $('extra').checked }
@@ -322,6 +424,11 @@ $('join').onsubmit = async (e) => {
   unlock()
   fx('paper')
   $('create').disabled = true
+  return resumeRoom(room, host, profile)
+}
+async function resumeRoom(currentRoom, host, profile, old) {
+  room = currentRoom
+  remember(room, host, profile, old)
   const announce = await directoryReady
   if (!announce) {
     $('helper').textContent = 'Bağlantı kurulamadı. Yeniden dene.'
@@ -363,7 +470,7 @@ $('join').onsubmit = async (e) => {
       announce,
       status: (s) => {
         $('network').textContent =
-          s === 'offline' ? 'Bağlantı bekleniyor. Sekmeyi açık tut.' : ''
+          s === 'offline' ? 'Bağlantı bekleniyor · Yeniden bağlan ↻' : ''
       },
       denied: () => {
         info.textContent = 'Masa dolu veya oyun başladı.'
@@ -393,21 +500,44 @@ $('join').onsubmit = async (e) => {
         inPlay = true
         joined = true
         names = players
-        matchTicket = ticket
-        if (!host) {
-          port = { postMessage: tx }
-          return (data) => {
-            if (data.ticket) matchTicket = data.ticket
-            receive(data)
+        matchTicket = ticket || cache.sealTicket
+        const recorded = (data) => {
+          if (!data.type) return
+          if (data.ticket) cache.sealTicket = matchTicket = data.ticket
+          cache.history.push(structuredClone(data))
+          save()
+          receive(data)
+        }
+        if (cache.history.length) {
+          const last = cache.history.at(-1)
+          me = cache.history.find((x) => x.type === 'seat').p
+          if (last.type === 'seat') {
+            if (cache.sealed)
+              entry.textContent = 'Zarfın mühürlendi. Partnerin bekleniyor…'
+            else write()
+          } else {
+            deal(true)
+            ready()
+            for (const msg of cache.history)
+              if (msg.type === 'result') result(msg)
+            if (last.type === 'question' || last.type === 'open') receive(last)
           }
         }
-        worker = new Worker('/drop-questions/dealer.mjs', { type: 'module' })
-        const seats = [new MessageChannel(), new MessageChannel()]
-        seats[0].port1.onmessage = (e) => receive(e.data)
-        seats[1].port1.onmessage = (e) => tx({ ...e.data, ticket })
-        port = seats[0].port1
-        for (const c of seats) worker.postMessage(extra, [c.port2])
-        return (data) => seats[1].port1.postMessage(data)
+        if (!host) {
+          port = { postMessage: tx }
+          return recorded
+        }
+        const act = dealer(
+          extra,
+          (i, msg) => (i ? tx({ ...msg, ticket }) : recorded(msg)),
+          cache.dealer,
+          (data) => {
+            cache.dealer = data
+            save()
+          },
+        )
+        port = { postMessage: (msg) => act(0, msg) }
+        return (data) => act(1, data)
       },
     })
   } catch {
@@ -479,7 +609,7 @@ function score() {
   }
   $('round').textContent = turn < 9 ? 'Tur ' + (turn + 1) + ' / 9' : 'Final'
 }
-function deal() {
+function deal(restoring = false) {
   entry.hidden = true
   entry.replaceChildren()
   one('main').hidden = false
@@ -524,6 +654,10 @@ function deal() {
     b.setAttribute('aria-label', i + 1 + '. kapalı kart')
     b.innerHTML = back
     b.style.visibility = 'hidden'
+  }
+  if (restoring) {
+    for (const b of grid.children) b.style.visibility = 'visible'
+    return
   }
   let order = [6, 7, 8, 3, 4, 5, 0, 1, 2]
   order.forEach((i, k) => {
@@ -724,6 +858,7 @@ function question({ p, i, q, hint }) {
   current.scrollTop = 0
 }
 function result({ p, i, n, text, scores, q, loser, turn: t }) {
+  focusTurn({ log: [{ turn: t, question: q, answer: text || 'Pas' }] })
   turn = t
   points = scores
   score()
@@ -867,7 +1002,6 @@ function receive(data) {
       openLetter(data)
       break
     case 'done':
-      endRound(matchTicket)
       phase = 'done'
       current.replaceChildren()
       panel(false)
@@ -878,5 +1012,6 @@ function receive(data) {
       btn(current, 'Yeni oyun', () => {
         location.replace('/drop-questions/?new=' + Date.now())
       })
+      endRound(matchTicket)
   }
 }

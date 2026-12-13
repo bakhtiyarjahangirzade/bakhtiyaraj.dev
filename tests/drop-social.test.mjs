@@ -13,6 +13,12 @@ test('friendship requires acceptance, two players and unique match days', async 
       "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;",
     )
     await db.exec(sql)
+    await db.exec(
+      await fs.readFile(
+        new URL('../supabase/drop-pair.sql', import.meta.url),
+        'utf8',
+      ),
+    )
     const ids = ['1', '2', '3'].map(
       (d) => d.repeat(8) + '-1111-4111-8111-111111111111',
     )
@@ -45,6 +51,13 @@ test('friendship requires acceptance, two players and unique match days', async 
     )
     await api(0, 'play', 'b'.repeat(22))
     assert.equal((await api(1, 'play', 'b'.repeat(22))).friends[0].days, 2)
+    assert.equal((await api(1)).friends[0].matches, 2)
+    assert.equal((await api(0)).friends[0].best, 2)
+    await api(0, 'play', 'c'.repeat(22))
+    await api(1, 'play', 'c'.repeat(22))
+    await api(0, 'play', 'c'.repeat(22))
+    assert.equal((await api(1)).friends[0].matches, 3)
+    assert.equal((await api(2)).friends.length, 0)
     await api(0, 'remove', b.code)
     assert.equal((await api(1)).friends.length, 0)
   } finally {

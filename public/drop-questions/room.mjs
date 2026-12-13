@@ -1,4 +1,5 @@
 import { getClient } from '/games/shared/net.js'
+import { cache, save } from './resume.mjs'
 const encoder = new TextEncoder()
 const encode = (x) =>
   btoa(String.fromCharCode(...new Uint8Array(x)))
@@ -15,7 +16,8 @@ const aes = (raw) =>
 
 // The invitation authenticates the handshake. Fresh keys protect the two seats' game stream.
 export async function connectRoom(code, host, profile, status, start) {
-  const id = makeCode(),
+  const saved = cache.channels[code]
+  const id = saved?.id || makeCode(),
     other = host ? 'guest' : 'host',
     role = host ? 'host' : 'guest'
   const invite = await aes(decode(code))
@@ -27,16 +29,28 @@ export async function connectRoom(code, host, profile, status, start) {
   const ch = client.channel('drop:v1:' + channelId, {
     config: { broadcast: { self: false } },
   })
-  let peer,
+  let peer = saved?.peer,
     key,
-    started = false,
+    started = !!saved,
     online = false,
     last = Date.now(),
-    seq = 0,
-    next = 1,
+    seq = saved?.seq || 0,
+    next = saved?.next || 1,
     receive
-  const pending = new Map(),
-    buffer = new Map()
+  const pending = new Map(saved?.pending),
+    buffer = new Map(saved?.buffer)
+  if (saved) key = await aes(decode(saved.raw))
+  function checkpoint() {
+    const data = cache.channels[code]
+    if (!data) return
+    Object.assign(data, {
+      seq,
+      next,
+      pending: [...pending],
+      buffer: [...buffer],
+    })
+    save()
+  }
   async function post(data, hello = false) {
     if (!online) return
     const iv = crypto.getRandomValues(new Uint8Array(12))
@@ -58,6 +72,7 @@ export async function connectRoom(code, host, profile, status, start) {
   function transmit(data) {
     const n = ++seq
     pending.set(n, data)
+    checkpoint()
     void post({ n, data })
   }
   async function accept({ payload }) {
@@ -94,11 +109,12 @@ export async function connectRoom(code, host, profile, status, start) {
           { name: 'ECDH', public: publicKey },
           pair.privateKey,
           { name: 'AES-GCM', length: 256 },
-          false,
+          true,
           ['encrypt', 'decrypt'],
         )
         peer = msg.id
       }
+      if (saved) return
       if (!started || !msg.to) await greet()
       if (!started) await post({ profile })
       return
@@ -107,7 +123,17 @@ export async function connectRoom(code, host, profile, status, start) {
     if (msg.profile && !started) {
       if (typeof msg.profile.nick !== 'string' || !msg.profile.nick.trim())
         return
+      const raw = encode(await crypto.subtle.exportKey('raw', key))
       started = true
+      cache.channels[code] = {
+        id,
+        peer,
+        raw,
+        profile: {
+          nick: msg.profile.nick.slice(0, 20),
+          extra: msg.profile.extra === true,
+        },
+      }
       await post({ profile })
       receive = start(
         {
@@ -116,10 +142,11 @@ export async function connectRoom(code, host, profile, status, start) {
         },
         transmit,
       )
+      checkpoint()
     }
     if (!started) return
     status('connected')
-    if (msg.ack) pending.delete(msg.ack)
+    if (msg.ack && pending.delete(msg.ack)) checkpoint()
     if (Number.isSafeInteger(msg.n) && msg.n > 0 && msg.n < next + 32) {
       if (msg.n >= next) buffer.set(msg.n, msg.data)
       while (buffer.has(next)) {
@@ -127,9 +154,11 @@ export async function connectRoom(code, host, profile, status, start) {
         buffer.delete(next++)
         receive(data)
       }
+      checkpoint()
       await post({ ack: msg.n })
     }
   }
+  if (saved) receive = start(saved.profile, transmit)
   let chain = Promise.resolve()
   ch.on('broadcast', { event: 'table' }, (packet) => {
     chain = chain.then(() => accept(packet)).catch(() => {})

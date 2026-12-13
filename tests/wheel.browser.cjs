@@ -113,6 +113,7 @@ const ok = require('node:assert/strict')
   for (let page of pages) {
     ok((await page.evaluate(() => window.soundStarts)) > 0)
     await page.waitForSelector('[data-mode=done]')
+    await page.getByRole('button',{name:'Rövanş',exact:true}).waitFor()
     await page.tap('.archive')
     ok.equal(await page.locator('dialog[open] article').count(), 10)
     ok.match(
