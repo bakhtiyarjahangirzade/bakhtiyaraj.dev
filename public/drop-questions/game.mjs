@@ -1,4 +1,3 @@
-import { connectRoom, makeCode } from './room.mjs'
 const art =
   '<svg viewBox="0 0 160 222" fill="none" stroke="currentColor">' +
   Array.from(
@@ -28,8 +27,7 @@ let ctx,
   turn = 0,
   points = [0, 0],
   phase = '',
-  worker,
-  guest
+  worker
 function unlock() {
   if (!enabled) return
   if (!ctx) {
@@ -155,37 +153,181 @@ const safe = (value) => {
 function name(n) {
   return n === me ? 'Sen' : names[n]
 }
-const invited = location.hash.slice(1)
-if (invited) history.replaceState(null, '', location.pathname)
-if (invited) {
-  $('create').textContent = 'Masaya katıl'
-  $('manual').hidden = true
+import { games } from './rounds.mjs'
+import { makeInvite, parseInvite, directory, seatRoom } from './tables.mjs'
+import { gameView } from './view.mjs'
+import { social, complete } from './social.mjs'
+const rules = {
+  wheel:
+    'Sekiz konu, Pas ve Reverse. Normalde sıradaki oyuncu cevaplar. Reverse gelirse soruyu çeviren cevaplar. Her yanıt +3, pas 0.',
+  seal: 'İki gizli ceza zarfı, dokuz kart. Yanıt +3, pas 0, kara kart −5. Joker sadece sana ipucu verir. Düşük puanlı oyuncu bir zarf açar.',
+  bluff:
+    'İki doğru ve bir yalan yaz. Yalanı bulan +2, her yanlış tahmin için anlatan +1 alır. Herkes iki kez anlatır.',
+  risk: 'Beş puanla başla. Soruyu görmeden 0–3 puan seç. Cevaptan sonra zar sonucu belirler. Pas ücretsiz.',
 }
-$('join').onsubmit = async (e) => {
-  e.preventDefault()
-  let host = !invited && e.submitter !== $('enter') && !$('code').value.trim()
-  let code = host
-    ? makeCode()
-    : invited || $('code').value.trim().split('#').pop()
-  if (!/^[a-zA-Z0-9_-]{22}$/.test(code)) {
-    $('helper').textContent = 'Davet kodu 22 karakter olmalı.'
+const lobby = $('lobby'),
+  arena = $('arena')
+let joining = false,
+  room = null,
+  matchTicket,
+  inPlay = false
+window.addEventListener('beforeunload', (event) => {
+  if (!inPlay) return
+  event.preventDefault()
+  event.returnValue = true
+})
+function endRound(ticket) {
+  inPlay = false
+  return complete(ticket)
+}
+const invited = location.hash.includes('=') ? '' : location.hash.slice(1)
+if (invited) history.replaceState(null, '', location.pathname)
+for (const [id, g] of Object.entries(games)) {
+  const tile = btn($('games'), '', () => form(id), 'tile')
+  tile.dataset.game = id
+  el('span', tile, '', 'photo ' + id)
+  el('strong', tile, g.title)
+  el('small', tile, g.label)
+  const opt = el('option', $('game'), g.title)
+  opt.value = id
+}
+function details() {
+  const id = joining ? room?.game : $('game').value
+  const open = joining ? room?.open : $('kind').value === 'open'
+  $('create').textContent = joining ? 'Katıl' : 'Oda kur'
+  $('joinTitle').textContent = joining
+    ? id
+      ? games[id].title + ' · Katıl'
+      : 'Kodla katıl'
+    : 'Oda kur'
+  $('rules').textContent =
+    rules[id] || 'Davet bağlantısını veya oda kodunu yapıştır.'
+  $('opt').hidden = open || !id || id === 'bluff'
+  if ($('opt').hidden) $('extra').checked = false
+  $('safety').textContent = open
+    ? 'Takma adın odada görünür. Mahrem kategori kapalıdır. Kişisel bilgilerini paylaşma.'
+    : (id === 'bluff' ? '' : 'Mahrem sorular sadece herkes seçerse gelir. ') +
+      'Kurucunun sekmesi açık kalmalı.'
+}
+function limit() {
+  const g = games[$('game').value]
+  $('limit').replaceChildren()
+  for (let n = 2; n <= g.max; n++) {
+    const o = el('option', $('limit'), n + ' kişi')
+    o.value = n
+  }
+  $('limitWrap').hidden = g.max === 2
+  details()
+}
+function form(game = 'wheel', code = '', manual = false) {
+  joining = !!code || manual
+  room = code ? parseInvite(code) : null
+  lobby.hidden = true
+  entry.hidden = false
+  $('letter').hidden = true
+  $('settings').hidden = joining
+  $('code').hidden = !manual
+  $('code').value = code
+  $('game').value = game
+  $('extra').checked = false
+  $('helper').textContent = ''
+  $('account').hidden = $('register').hidden = true
+  $('sound').hidden = false
+  limit()
+  window.scrollTo(0, 0)
+}
+$('game').onchange = limit
+$('kind').onchange = details
+$('code').oninput = () => {
+  room = parseInvite($('code').value)
+  details()
+}
+$('new').onclick = () => form()
+$('bycode').onclick = () => form('wheel', '', true)
+$('back').onclick = () => location.assign('/drop-questions/')
+$('dismiss').onclick = () => $('modal').close()
+$('guide').onclick = () => {
+  $('modalTitle').textContent = 'Nasıl oynanır?'
+  $('inside').replaceChildren()
+  for (let [key, g] of Object.entries(games)) {
+    el('h3', $('inside'), g.title)
+    el('p', $('inside'), rules[key])
+  }
+  el(
+    'small',
+    $('inside'),
+    '324 soru · Odayı kuran oyuncunun cihazı oyunu yönetir. Sekmeleri açık tutun, sayfayı yenilemeyin. Yalnızca güvendiğiniz kişilerle özel içerik paylaşın.',
+  )
+  $('modal').showModal()
+}
+if (invited) form('wheel', invited, !parseInvite(invited))
+function renderRooms(list) {
+  $('rooms').replaceChildren()
+  $('count').textContent = list ? list.length + ' oda' : ''
+  if (!list || !list.length) {
+    el(
+      'p',
+      $('rooms'),
+      list ? 'Şu an açık oda yok. İlk masayı sen kur.' : 'Lobiye bağlanılıyor…',
+    )
     return
   }
+  for (let info of list) {
+    const row = el('div', $('rooms'), '', 'row room')
+    el('span', row, '', 'photo ' + info.game)
+    const text = el('div', row)
+    el('strong', text, games[info.game].title)
+    el('small', text, info.nick + ' · ' + info.count + '/' + info.cap)
+    btn(row, 'Katıl', () => form(info.game, info.code))
+  }
+}
+const directoryReady = directory(renderRooms).catch(() => {
+  renderRooms(null)
+  return null
+})
+social()
+$('join').onsubmit = async (e) => {
+  e.preventDefault()
   const profile = { nick: $('nick').value.trim(), extra: $('extra').checked }
   if (!profile.nick) {
     $('helper').textContent = 'Takma adını yaz.'
     return
   }
+  const host = !joining
+  if (host)
+    room = parseInvite(
+      makeInvite(
+        $('game').value,
+        Number($('limit').value),
+        $('kind').value === 'open',
+      ),
+    )
+  else room = parseInvite($('code').value)
+  if (!room) {
+    $('helper').textContent = 'Geçerli bir oda kodu gir.'
+    return
+  }
+  if (room.open || room.game === 'bluff') profile.extra = false
   unlock()
   fx('paper')
+  $('create').disabled = true
+  const announce = await directoryReady
+  if (!announce) {
+    $('helper').textContent = 'Bağlantı kurulamadı. Yeniden dene.'
+    $('create').disabled = false
+    return
+  }
+  const { game, code } = room
   const url = location.origin + '/drop-questions/#' + code
-  entry.replaceChildren($('letter'))
-  el('h1', entry, host ? 'Partnerini davet et' : 'Masaya katılıyorsun')
+  entry.replaceChildren()
+  el('h1', entry, games[game].title)
   if (host) {
     el(
       'p',
       entry,
-      'Davet bağlantısını sadece partnerinle paylaş. İkiniz de oyun boyunca bu sayfayı açık tutun.',
+      room.open
+        ? 'Masan lobide açık.'
+        : 'Bağlantıyı sadece davet etmek istediğin kişilerle paylaş.',
     )
     el('code', entry, code, 'copy')
     const copy = btn(entry, 'Davet bağlantısını kopyala', async () => {
@@ -197,51 +339,70 @@ $('join').onsubmit = async (e) => {
       }
     })
   }
-  const info = el('small', entry, 'Masaya bağlanılıyor…')
-  btn(entry, 'Geri dön', () => location.reload(), '')
+  const info = el('p', entry, 'Masaya bağlanılıyor…'),
+    waiting = el('div', entry)
+  btn(entry, 'Lobiye dön', () => location.assign('/drop-questions/'), '')
   let joined = false
   setTimeout(() => {
     if (!joined && !host)
-      info.textContent =
-        'Kurucuya ulaşılamadı. Kodu ve masanın açık olduğunu kontrol et.'
-  }, 16000)
+      info.textContent = 'Oda dolu veya kapalı olabilir. Kodu kontrol et.'
+  }, 14000)
   try {
-    await connectRoom(
-      code,
-      host,
-      profile,
-      (state) => {
+    await seatRoom(room, host, profile, {
+      announce,
+      status: (s) => {
         $('network').textContent =
-          state === 'offline'
-            ? 'Bağlantı kesildi. Partnerinin sayfasını açık tuttuğundan emin ol.'
-            : ''
-        if (state === 'waiting')
-          info.textContent = host
-            ? 'Partnerin bekleniyor…'
-            : 'Krupiye bekleniyor…'
+          s === 'offline' ? 'Bağlantı bekleniyor. Sekmeyi açık tut.' : ''
       },
-      (peer, transmit) => {
+      denied: () => {
+        info.textContent = 'Masa dolu veya oyun başladı.'
+      },
+      wait: (players, launch) => {
         joined = true
-        names = host ? [profile.nick, peer.nick] : [peer.nick, profile.nick]
+        info.textContent =
+          players.join(' · ') + ' (' + players.length + '/' + room.cap + ')'
+        waiting.replaceChildren()
+        if (launch) btn(waiting, 'Oyunu başlat', launch)
+        else
+          el(
+            'p',
+            waiting,
+            host ? 'Oyuncu bekleniyor…' : 'Kurucunun başlatması bekleniyor…',
+          )
+      },
+      begin: (tx, ticket) => {
+        inPlay = true
+        joined = true
+        entry.hidden = true
+        arena.hidden = false
+        window.scrollTo(0, 0)
+        return gameView(arena, tx, fx, () => endRound(ticket))
+      },
+      seal: (players, extra, tx, ticket) => {
+        inPlay = true
+        joined = true
+        names = players
+        matchTicket = ticket
         if (!host) {
-          port = { postMessage: transmit }
-          return receive
+          port = { postMessage: tx }
+          return (data) => {
+            if (data.ticket) matchTicket = data.ticket
+            receive(data)
+          }
         }
         worker = new Worker('/drop-questions/dealer.mjs', { type: 'module' })
         const seats = [new MessageChannel(), new MessageChannel()]
         seats[0].port1.onmessage = (e) => receive(e.data)
-        seats[1].port1.onmessage = (e) => transmit(e.data)
+        seats[1].port1.onmessage = (e) => tx({ ...e.data, ticket })
         port = seats[0].port1
-        for (const c of seats)
-          worker.postMessage(profile.extra && peer.extra, [c.port2])
+        for (const c of seats) worker.postMessage(extra, [c.port2])
         return (data) => seats[1].port1.postMessage(data)
       },
-    )
+    })
   } catch {
-    info.textContent = 'Bağlanılamadı. Lütfen yeniden dene.'
+    info.textContent = 'Bağlanılamadı. Lobiye dönüp tekrar dene.'
   }
 }
-
 function write() {
   document.title = me + 1 + '. oyuncu · Kızıl Mühür'
   entry.innerHTML = '<div class="env writing">' + env + '</div>'
@@ -695,6 +856,7 @@ function receive(data) {
       openLetter(data)
       break
     case 'done':
+      endRound(matchTicket)
       phase = 'done'
       current.replaceChildren()
       panel(false)

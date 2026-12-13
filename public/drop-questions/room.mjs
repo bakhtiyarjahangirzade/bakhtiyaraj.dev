@@ -64,7 +64,7 @@ export async function connectRoom(code, host, profile, status, start) {
     if (
       !payload ||
       typeof payload.body !== 'string' ||
-      payload.body.length > 9000
+      payload.body.length > 56000
     )
       return
     const { iv, body, hello } = payload

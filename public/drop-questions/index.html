@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
-  /><title>Drop Questions · Kızıl Mühür</title>
+  /><title>Drop Questions · Oyun lobisi</title>
   <link rel="icon" href="/favicon.svg" /><meta
     name="referrer"
     content="no-referrer"
@@ -11,26 +11,84 @@
     rel="stylesheet"
     href="/drop-questions/game.css"
   />
+  <script src="/vendor/supabase.js"></script>
   <script type="module" src="/drop-questions/game.mjs"></script>
+  <link rel="stylesheet" href="/drop-questions/lobby.css" />
   <header>
-    <b>Drop Questions</b><small id="network" role="status"></small>
+    <a class="brand" href="/drop-questions/"
+      ><svg aria-hidden="true" viewBox="0 0 24 30" width="17">
+        <path
+          fill="currentColor"
+          d="M12 0C11 9 1 11 1 19a11 11 0 0022 0C23 11 13 9 12 0Z"
+        />
+        <path
+          d="M5 18Q5 24 11 25"
+          stroke="#18181a"
+          stroke-width="2"
+          fill="none"
+        /></svg
+      >Drop Questions</a
+    >
+    <small id="network" role="status"></small>
     <div class="row">
-      <button id="sound" aria-pressed="true">Ses açık</button
+      <button id="account">Giriş yap</button
+      ><button id="register">Kayıt ol</button
+      ><button id="sound" hidden aria-pressed="true">Ses açık</button
       ><button class="compact" id="history" hidden>Akış</button>
     </div>
   </header>
-  <section id="entry">
+  <section id="lobby">
+    <div class="intro">
+      <h1>Bu gece ne oynasak?</h1>
+      <p>
+        Bir masa kur, arkadaşlarını davet et ya da açık bir odaya katıl. Oynamak
+        için takma adın yeter.
+      </p>
+      <div class="actions">
+        <button id="new" class="hot">Oda kur</button
+        ><button id="bycode">Kodla katıl</button>
+      </div>
+    </div>
+    <div class="row">
+      <h2>Oyunlar</h2>
+      <small>2–8 kişi · 18+</small>
+    </div>
+    <div id="games"></div>
+    <div class="row">
+      <h2>Açık odalar</h2>
+      <small id="count" aria-live="polite"></small>
+    </div>
+    <div id="rooms">Odalar aranıyor…</div>
+    <footer>
+      Her turda pas hakkın var.<button id="guide">Nasıl oynanır?</button>
+    </footer>
+  </section>
+  <section hidden id="entry">
     <div id="letter" class="env"><em></em><i></i><b>♥</b></div>
-    <h1>Kızıl Mühür</h1>
-    <p>
-      İki zarf, dokuz kart. Sırayla bir kart açıp cevaplayın. En düşük puanı
-      alan, oyunun sonunda bir zarf seçer.
-    </p>
+    <h1 id="joinTitle">Oda kur</h1>
     <form id="join">
+      <div id="settings">
+        <label>Oyun<select id="game"></select></label>
+        <label
+          >Oda türü<select id="kind">
+            <option value="private">Özel · Sadece kodla</option>
+            <option value="open">Açık · Lobide görünür</option>
+          </select></label
+        >
+        <label id="limitWrap">Oyuncu sınırı<select id="limit"></select></label>
+      </div>
+      <input
+        hidden
+        id="code"
+        placeholder="Davet bağlantısı veya kod"
+        aria-label="Davet kodu"
+        autocomplete="off"
+      />
+      <p id="rules"></p>
       <input
         id="nick"
-        maxlength="20"
         required
+        maxlength="20"
         placeholder="Takma adın"
         aria-label="Takma adın"
         autocomplete="off"
@@ -38,38 +96,23 @@
       <label
         ><input id="age" type="checkbox" required /> 18 yaşımı doldurdum.</label
       >
-      <label
+      <label id="opt"
         ><input id="extra" type="checkbox" /> Mahrem sorulara da açığım.</label
       >
-      <small>Mahrem sorular sadece ikiniz de seçerseniz gelir.</small>
-      <button class="hot" id="create">Özel masa kur</button>
-      <details id="manual">
-        <summary>Kodla katıl</summary>
-        <input
-          id="code"
-          placeholder="Davet kodu"
-          aria-label="Davet kodu"
-          autocomplete="off"
-        /><button type="submit" id="enter">Masaya katıl</button>
-      </details>
+      <small id="safety"></small>
+      <button class="hot" id="create">Oda kur</button>
+      <small id="helper" role="alert"></small>
+      <button type="button" id="back">Lobiye dön</button>
     </form>
-    <details>
-      <summary>96 soru · Nasıl oynanır?</summary>
-      <p>
-        Kıvılcım, Flört, İtiraf, Özlem, Hayal ve isteğe bağlı Mahrem. Her oyunda
-        8 farklı soru gelir. Yanıt +3, pas 0, kara kart −5. Joker, kara kartın
-        sırasını yalnızca kart sahibine fısıldar.
-      </p>
-      <p>
-        Başlamadan önce sınırlarınızı konuşun. Cezayı istemezseniz
-        durabilirsiniz. Oyun sırasında sayfayı yenilemeyin. Masa kurucunun
-        cihazında çalışır. İki taraf da sekmeyi açık tutmalı. Sadece güvendiğin
-        biriyle oyna.
-      </p>
-    </details>
-    <small id="helper" role="status"></small>
   </section>
-
+  <dialog id="modal">
+    <div class="row">
+      <h2 id="modalTitle"></h2>
+      <button id="dismiss" aria-label="Kapat">×</button>
+    </div>
+    <div id="inside"></div>
+  </dialog>
+  <section id="arena" hidden></section>
   <main hidden>
     <section id="felt">
       <div class="score">

@@ -13,6 +13,7 @@ const { chromium } = require('@playwright/test'),
     })
   }
   await a.goto(url)
+  await a.click('[data-game=seal]')
   await a.fill('#nick', 'Deniz')
   await a.check('#age')
   await a.check('#extra')
