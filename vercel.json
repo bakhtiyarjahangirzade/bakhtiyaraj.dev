@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "framework": null,
   "redirects": [
+    { "source": "/questions/", "destination": "/drop-questions/", "permanent": false },
+    { "source": "/questions/drop-questions/", "destination": "/drop-questions/", "permanent": false },
     { "source": "/questions", "destination": "/drop-questions/", "permanent": false },
     { "source": "/questions/:path*", "destination": "/drop-questions/", "permanent": false }
   ],
@@ -86,4 +88,3 @@
     }
   ]
 }
-
