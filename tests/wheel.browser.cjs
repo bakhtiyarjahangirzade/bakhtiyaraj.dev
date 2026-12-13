@@ -50,10 +50,13 @@ const ok = require('node:assert/strict')
     await p.tap('.hub:enabled')
     await Promise.all(
       pages.map((x) =>
-        x.waitForFunction(() =>
-          ['answer', 'reveal'].includes(
-            document.getElementById('arena').dataset.mode,
-          ),
+        x.waitForFunction(
+          (turn) =>
+            document.querySelector('.hub')?.textContent === turn &&
+            ['answer', 'reveal'].includes(
+              document.getElementById('arena').dataset.mode,
+            ),
+          String(i + 1).padStart(2, '0'),
         ),
       ),
     )
