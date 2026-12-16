@@ -11,7 +11,7 @@ const TITLE = {
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---- Small builders (no innerHTML and no style attributes: the site's CSP forbids both) ----
+// ---- Small builders: DOM nodes only and styles through CSSOM, as the site's CSP requires ----
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) for (const [k, v] of Object.entries(attrs)) {
