@@ -1,10 +1,8 @@
 // Design options for Diana's site: six elements, three directions each, plus the site map in lab.html.
 // A decision page, not part of the shop. Turkish only, and nothing here is wired to ordering.
-import './styles/site.css';
-import './styles/plate.css';
+// Second pass: quiet chrome, the paintings carry the colour. See the note at the top of lab.css.
 import './styles/lab.css';
 import { workById, money } from './data.js';
-import { h } from './panel.js';
 
 const TITLE = {
   sheriff: 'Şerif', gentleman: 'Beyefendi', 'clay-court': 'Toprak kort', 'nine-greens': 'Dokuz yeşil',
@@ -12,222 +10,220 @@ const TITLE = {
   'court-by-the-sea': 'Deniz kenarında kort'
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CAP = '2025. Tuval üzerine yağlı boya, 60 × 80 cm';
 
-// ---- Small builders ----
-function pic(id) {
+// ---- Small builders (no innerHTML and no style attributes: the site's CSP forbids both) ----
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+const img = id => h('img', { src: workById(id).src, alt: TITLE[id], draggable: 'false' });
+const size = id => workById(id).cm.join(' × ');
+const medium = id => `${workById(id).year}, tuval üzerine yağlı boya`;
+function cv(id) {
   const w = workById(id);
-  const el = h('span', { class: `frame frame--${w.frame}` }, h('img', { src: w.src, alt: TITLE[id], draggable: 'false' }));
+  const el = h('span', { class: 'cv' }, img(id));
   el.style.setProperty('--ar', String(w.ratio));
-  el.style.setProperty('--cmw', String(w.cm[0]));
   el.style.setProperty('--cmh', String(w.cm[1]));
   return el;
 }
-const img = (id, cls) => h('img', { class: cls, src: workById(id).src, alt: TITLE[id], draggable: 'false' });
-const btn = (text, soft) => h('span', { class: soft ? 'mbtn mbtn--soft' : 'mbtn', text });
-const size = id => workById(id).cm.join(' × ');
+// A canvas with thickness: face, back with its stretcher and note, and four edges.
+function box(id) {
+  const el = h('div', { class: 'box' },
+    h('span', { class: 'face front' }, img(id)),
+    h('span', { class: 'face back' }, h('span', { class: 'note' }, h('b', { text: TITLE[id] }), h('span', { text: `Diana Mammadova, ${workById(id).year}` }), h('span', { text: `${size(id)} cm, yağlı boya` }))),
+    h('span', { class: 'side r' }), h('span', { class: 'side l' }), h('span', { class: 'side t' }), h('span', { class: 'side b' }));
+  el.style.setProperty('--ar', String(workById(id).ratio));
+  return el;
+}
+const label = id => h('span', { class: 'wl' }, h('b', { text: TITLE[id] }), h('span', { text: medium(id) }), h('span', { text: `${size(id)} cm` }), h('span', { class: 'wl__p', text: money(workById(id).original) }));
+const mark = (dir, text) => h('span', { class: `pm pm--${dir}` }, h('span', { text }));
+const mb = (text, second) => h('span', { class: second ? 'mb mb--2' : 'mb', text });
+const bar = (right = 'Menü') => h('div', { class: 'tb' }, h('b', { text: 'Diana Mammadova' }), typeof right === 'string' ? h('span', { text: right }) : right);
+const heroText = () => h('div', { class: 'ht' },
+  h('p', { class: 'ht__h', text: 'Kostümlü kazlar, kuşbakışı kortlar, kıyılar' }),
+  h('p', { class: 'ht__s', text: `Yağlı boya orijinaller ${money(980)}’den, baskılar ${money(120)}’den` }),
+  h('div', { class: 'ht__a' }, mb('Eserleri gör'), h('span', { class: 'ml', text: 'Sipariş üzerine tablo' })));
 
-// Every demo carries --d (its distance from the middle of the screen, -1..1) and --px/--py (finger or
-// pointer, -1..1). When nobody touches it, a demo with `sway` drifts on its own so the depth still shows.
+// Every demo carries --d (distance from the middle of the screen, -1..1) and --px/--py (finger, -1..1).
+// Nothing loops. A demo with `nudge` moves once when it first comes on screen, to show it can be moved.
 const demos = [];
 function demo(cls, opts = {}, ...kids) {
   const el = h('div', { class: `demo ${cls}${opts.short ? ' demo--short' : ''}` }, ...kids);
-  demos.push({ el, px: 0, py: 0, tx: 0, ty: 0, hot: false, held: false, seen: false, phase: demos.length * 1.7,
-    sway: opts.sway || 0, turn: !!opts.turn, ry: 0, ryTo: 0, sw: 0, lastX: 0 });
+  demos.push({ el, px: 0, py: 0, tx: 0, ty: 0, hot: false, held: false, seen: false, seenAt: 0,
+    nudge: !!opts.nudge, turn: !!opts.turn, ry: 0, ryTo: 0, sw: 0, lastX: 0 });
   return el;
 }
 
 // ---- 1. Hero ----
-const heroFoot = () => h('div', { class: 'band' },
-  h('b', { text: 'Diana Mammadova' }),
-  h('i', { text: 'Orijinal yağlı boya tablolar ve baskıları' }),
-  h('div', { class: 'band__row' }, btn('Eserlere bak'), btn('Sipariş üzerine', true)));
-
 const h1a = () => demo('h1a', {},
-  h('span', { class: 'lt', text: 'Diana Mammadova' }),
-  h('div', { class: 'row' }, ['sheriff', 'gentleman', 'clay-court', 'nine-greens', 'third-lane'].map(pic)),
-  h('span', { class: 'bench' }),
-  h('span', { class: 'floor' }),
-  heroFoot());
+  bar(),
+  h('div', { class: 'row' }, ['sheriff', 'gentleman', 'clay-court', 'nine-greens', 'third-lane'].map(id =>
+    h('span', { class: 'hang' }, cv(id), h('span', { class: 'cap' }, h('b', { text: TITLE[id] }), h('span', { text: money(workById(id).original) }))))),
+  h('span', { class: 'skirt' }),
+  heroText());
 
-const h1b = () => demo('h1b', { sway: .8 },
-  h('span', { class: 'w1', text: 'Diana' }),
-  h('div', { class: 'obj' }, h('span', { class: 'sh' }), pic('gentleman')),
-  h('span', { class: 'tag', text: `8 eser · ${money(980)}’den` }),
-  heroFoot());
+const h1b = () => demo('h1b', { nudge: true },
+  bar(), heroText(),
+  h('span', { class: 'wsh' }), box('sheriff'), label('sheriff'));
 
 const h1c = () => demo('h1c', {},
-  h('b', { class: 'name', text: 'Diana Mammadova' }),
-  h('div', { class: 'iso' },
-    h('span', { class: 'plane' }),
-    ['clay-court', 'sheriff', 'third-lane', 'nine-greens', 'court-by-the-sea'].map((id, i) => h('span', { class: `fl fl${i + 1}` }, pic(id)))),
-  h('div', { class: 'band band--clear' },
-    h('i', { text: 'Orijinal yağlı boya tablolar ve baskıları' }),
-    h('div', { class: 'band__row' }, btn('Eserlere bak'), btn('Sipariş üzerine', true))));
+  bar(),
+  h('div', { class: 'macro' }, img('nine-greens')),
+  h('span', { class: 'mcap', text: 'Dokuz yeşil, ayrıntı' }),
+  heroText());
 
 // ---- 2. Work card ----
-const c2a = () => demo('c2a', { sway: .35 },
-  h('span', { class: 'ghost', text: '01' }),
-  h('span', { class: 'sh' }),
-  pic('sheriff'),
-  h('span', { class: 'dim', text: 'en 60 cm' }),
+const c2a = () => demo('c2a', {},
+  cv('sheriff'), mark('h', '60 cm'), mark('v', '80 cm'),
   h('div', { class: 'info' },
-    h('i', { class: 'tt', text: 'Şerif' }),
-    h('span', { class: 'cap', text: CAP }),
-    h('div', { class: 'pr' }, h('span', { text: 'Orijinal, tek nüsha' }), h('b', { text: money(1400) })),
-    h('div', { class: 'pr' }, h('span', { text: 'Baskı' }), h('b', { text: `${money(120)}’den` })),
-    btn('Detaylar ve sipariş')));
+    h('b', { text: 'Şerif' }),
+    h('span', { text: medium('sheriff') }),
+    h('span', { class: 'plist' },
+      h('span', {}, h('span', { text: 'Orijinal, tek nüsha' }), h('span', { text: money(1400) })),
+      h('span', {}, h('span', { text: 'Baskı' }), h('span', { text: `${money(120)}’den` }))),
+    h('span', { class: 'ml', text: 'Eseri aç' })));
 
-const tile = id => h('span', { class: 'tile' }, img(id), h('b', { text: money(workById(id).original) }), h('i', { text: TITLE[id] }), h('small', { text: `${size(id)} cm` }));
-const c2b = () => demo('c2b', { sway: .6 }, h('div', { class: 'in' },
-  h('div', { class: 'col col1' }, tile('sheriff'), tile('third-lane'), tile('bunker-morning')),
-  h('div', { class: 'col col2' }, tile('clay-court'), tile('coast-hole'), tile('nine-greens'))));
+const cell = id => h('span', { class: 'it' }, img(id), h('span', {}, h('b', { text: TITLE[id] }), h('span', { text: money(workById(id).original) })));
+const c2b = () => demo('c2b', {}, h('div', { class: 'in' },
+  h('div', { class: 'col col1' }, cell('sheriff'), cell('third-lane'), cell('bunker-morning')),
+  h('div', { class: 'col col2' }, cell('clay-court'), cell('coast-hole'), cell('nine-greens'))));
 
 function c2c() {
-  const ids = ['gentleman', 'sheriff', 'clay-court', 'nine-greens', 'third-lane', 'court-by-the-sea'];
-  const name = h('i', { class: 'tt' }), meta = h('span', { class: 'cap' }), price = h('b');
-  const items = ids.map(id => h('span', { class: 'it' }, pic(id)));
-  const strip = h('div', { class: 'reel' }, items);
-  const el = demo('c2c', {},
-    strip, h('span', { class: 'shelf' }),
-    h('div', { class: 'info' }, name, meta, h('div', { class: 'pr' }, price, btn('Aç'))),
-    h('span', { class: 'hint', text: 'Yana kaydırın' }));
-  let shown = -1;
-  const lay = () => {
-    const s = strip.getBoundingClientRect(), mid = s.left + s.width / 2;
-    let best = 0, bestGap = Infinity;
-    items.forEach((it, i) => {
-      const r = it.getBoundingClientRect();
-      // offsetWidth, not the transformed box: the turn itself must not feed back into the measure
-      const o = Math.max(-2, Math.min(2, (it.offsetLeft + it.offsetWidth / 2 - strip.scrollLeft - strip.clientWidth / 2) / it.offsetWidth));
-      it.style.setProperty('--o', o.toFixed(3));
-      it.style.setProperty('--a', Math.abs(o).toFixed(3));
-      const gap = Math.abs(r.left + r.width / 2 - mid);
-      if (gap < bestGap) { bestGap = gap; best = i; }
-    });
-    if (best !== shown) {
-      shown = best;
-      const id = ids[best];
-      name.textContent = TITLE[id]; meta.textContent = `${size(id)} cm, yağlı boya`; price.textContent = money(workById(id).original);
-    }
-  };
-  strip.addEventListener('scroll', lay, { passive: true });
-  addEventListener('resize', lay);
-  requestAnimationFrame(() => { strip.scrollLeft = items[1].offsetLeft + items[1].offsetWidth / 2 - strip.clientWidth / 2; lay(); });
-  return el;
+  const ids = ['sheriff', 'gentleman', 'clay-court', 'nine-greens', 'third-lane', 'bunker-morning', 'coast-hole'];
+  const sold = 'third-lane';   // shown only to demonstrate the red dot galleries use
+  const view = h('div', { class: 'view' }, cv(ids[0]));
+  const rows = ids.map((id, i) => h('button', { type: 'button', class: 'r', 'aria-pressed': String(i === 0) },
+    h('b', { text: TITLE[id] }), h('span', { text: size(id) }),
+    id === sold ? h('span', { class: 'sold', text: 'Satıldı' }) : h('span', { text: money(workById(id).original) })));
+  rows.forEach((row, i) => row.addEventListener('click', () => {
+    for (const r of rows) r.setAttribute('aria-pressed', String(r === row));
+    view.replaceChildren(cv(ids[i]));
+  }));
+  return demo('c2c', {}, view,
+    h('div', { class: 'rows' }, h('span', { class: 'r r--head' }, h('span', { text: 'Eser' }), h('span', { text: 'Ölçü, cm' }), h('span', { text: 'Fiyat' })), rows));
 }
 
 // ---- 3. Product preview ----
-const pinfo = (extra, price = money(1400)) => h('div', { class: 'pinfo' },
-  h('span', { class: 'ser', text: 'Seri: Kazlar' }),
-  h('i', { class: 'tt', text: 'Şerif' }),
-  h('span', { class: 'cap', text: CAP }),
-  extra,
-  h('div', { class: 'pr' }, price instanceof Node ? price : h('b', { text: price }), btn('Sipariş ver')));
+const SIZES = [['Baskı 30 × 40', .5, 120, '30 cm'], ['Baskı 50 × 70', .85, 190, '50 cm'], ['Orijinal 60 × 80', 1, 1400, '60 cm']];
+function pinfo(control, price = h('b', { text: money(1400) })) {
+  return h('div', { class: 'pinfo' },
+    h('b', { text: 'Şerif' }),
+    h('span', { text: `${medium('sheriff')}, 60 × 80 cm` }),
+    control,
+    h('div', { class: 'buy' }, price, mb('Sipariş ver')));
+}
+// A segmented control whose choice calls back with the row from SIZES.
+function sizeSeg(onPick) {
+  const price = h('b', { text: money(1400) });
+  const cells = SIZES.map((row, i) => h('button', { type: 'button', 'aria-pressed': String(i === 2), text: row[0],
+    onclick: ev => {
+      ev.stopPropagation();
+      for (const c of cells) c.setAttribute('aria-pressed', String(c === ev.currentTarget));
+      price.textContent = money(row[2]);
+      onPick?.(row);
+    } }));
+  return { seg: h('div', { class: 'seg' }, cells), price };
+}
 
 function p3a() {
-  const box = h('div', { class: 'box' },
-    h('span', { class: 'face front' }, pic('sheriff'), h('span', { class: 'gl' })),
-    h('span', { class: 'face back' },
-      h('span', { class: 'wire' }),
-      h('span', { class: 'lbl' }, h('i', { text: 'Şerif' }), h('small', { text: 'Diana Mammadova, 2025' }), h('small', { text: '60 × 80 cm, yağlı boya' }))),
-    h('span', { class: 'side r' }), h('span', { class: 'side l' }), h('span', { class: 'side t' }), h('span', { class: 'side b' }));
-  box.style.setProperty('--ar', String(workById('sheriff').ratio));
-  return demo('p3a', { sway: 1, turn: true },
-    h('div', { class: 'stg' }, h('span', { class: 'wsh' }), box, h('span', { class: 'hint', text: 'Sürükleyin, arkasını çevirin' })),
-    pinfo(h('span', { class: 'cps' }, h('span', { class: 'cp is-on', text: 'Orijinal' }), h('span', { class: 'cp', text: 'Baskı 30 × 40' }), h('span', { class: 'cp', text: 'Baskı 50 × 70' }))));
+  const { seg, price } = sizeSeg();
+  return demo('p3a', { turn: true, nudge: true },
+    h('div', { class: 'stg' }, h('span', { class: 'wsh' }), box('sheriff'), h('span', { class: 'hint', text: 'Sürükleyin, arkasını çevirin' })),
+    pinfo(seg, price));
+}
+
+// The room is drawn in pencil; only the painting is in colour. Returns the pieces a variant needs to move.
+function room() {
+  const canvas = cv('sheriff'), width = mark('h', '60 cm');
+  const el = h('div', { class: 'room' },
+    h('div', { class: 'wall' }, h('span', { class: 'floor' }), mark('v', '145 cm'), canvas, width),
+    h('div', { class: 'fore' }, h('span', { class: 'sofa' })));
+  return { el, canvas, width };
 }
 
 function p3b() {
-  const frame = pic('sheriff');
-  const price = h('b', { text: money(1400) });
-  const sizes = [['Baskı 30 × 40', 30, 40, 120], ['Baskı 50 × 70', 50, 70, 190], ['Orijinal 60 × 80', 60, 80, 1400]];
-  const chips = sizes.map(([label, w, hh, cost], i) => h('button', { type: 'button', class: 'cp', 'aria-pressed': String(i === 2), text: label,
-    onclick: ev => {
-      for (const c of chips) c.setAttribute('aria-pressed', String(c === ev.currentTarget));
-      frame.style.setProperty('--cmw', String(w)); frame.style.setProperty('--cmh', String(hh));
-      price.textContent = money(cost);
-    } }));
-  return demo('p3b', { sway: .9 },
-    h('div', { class: 'room' },
-      h('div', { class: 'wl' }, h('span', { class: 'pool' }), frame),
-      h('span', { class: 'floor' }),
-      h('div', { class: 'mid' }, h('span', { class: 'sofa' }, h('i'), h('i')), h('span', { class: 'lamp' })),
-      h('span', { class: 'jamb' }),
-      h('span', { class: 'hint', text: 'Sürükleyin, odada yürüyün' })),
-    pinfo(h('span', { class: 'cps' }, chips), price));
+  const r = room();
+  const { seg, price } = sizeSeg(row => {
+    r.canvas.style.setProperty('--k', String(row[1]));
+    r.width.style.setProperty('--k', String(row[1]));
+    r.width.firstChild.textContent = row[3];
+  });
+  return demo('p3b', { nudge: true }, r.el, h('span', { class: 'hint', text: 'Sürükleyin, yanından yürüyün' }), pinfo(seg, price));
 }
 
 function p3c() {
-  const el = demo('p3c', { sway: .9 },
-    h('div', { class: 'thumbs' }, ['clay-court', 'nine-greens', 'third-lane'].map((id, i) => img(id, `th th${i + 2}`))),
-    h('span', { class: 'night' }), h('span', { class: 'cone' }), h('span', { class: 'ttl', text: 'Şerif' }),
-    h('div', { class: 'fly' }, h('div', { class: 'flip' }, h('div', { class: 'tilt' }, h('span', { class: 'sh' }), pic('sheriff')))),
-    h('div', { class: 'lines' },
-      h('span', { class: 'ln ser', text: 'Seri: Kazlar' }),
-      h('i', { class: 'ln tt', text: 'Şerif' }),
-      h('span', { class: 'ln cap', text: CAP }),
-      h('div', { class: 'ln pr' }, h('b', { text: money(1400) }), btn('Sipariş ver'))),
-    h('button', { type: 'button', class: 'tap', text: 'Aç / kapat' }));
-  el.addEventListener('click', () => el.classList.toggle('is-open'));
-  // Opens by itself the first time it is properly on screen.
-  const once = new IntersectionObserver(entries => {
-    if (!entries.some(e => e.isIntersecting)) return;
-    once.disconnect();
-    setTimeout(() => el.classList.add('is-open'), 600);
-  }, { threshold: .6 });
-  once.observe(el);
+  const r = room();
+  const stops = ['Oda', 'Duvar', 'Boya'];
+  const cells = stops.map((text, i) => h('button', { type: 'button', 'aria-pressed': String(i === 0), text, onclick: ev => { ev.stopPropagation(); touched = true; go(i); } }));
+  const el = demo('p3c', {}, h('div', { class: 'frame-cut' }, h('div', { class: 'pan' }, r.el)), pinfo(h('div', { class: 'seg' }, cells)));
+  let z = 0, touched = false;
+  function go(n) {
+    z = n; el.dataset.z = String(n);
+    cells.forEach((c, i) => c.setAttribute('aria-pressed', String(i === n)));
+  }
+  el.querySelector('.frame-cut').addEventListener('click', () => { touched = true; go((z + 1) % 3); });
+  go(0);
+  // Walks up to the wall by itself the first time it is properly on screen.
+  if (!calm) {
+    const once = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      once.disconnect();
+      setTimeout(() => { if (!touched) go(1); }, 700);
+    }, { threshold: .7 });
+    once.observe(el);
+  }
   return el;
 }
 
 // ---- 4. Phone navigation ----
-const fake = () => h('div', { class: 'fp' }, img('nine-greens', 'fp__img'), h('span', { class: 'fp__h' }), h('span', { class: 'fp__l' }), h('span', { class: 'fp__l fp__l--s' }));
-const topbar = right => h('div', { class: 'tb' }, h('b', { text: 'Diana Mammadova' }), right);
-const langs = () => h('span', { class: 'lg' }, h('span', { text: 'AZ' }), h('span', { class: 'is-on', text: 'TR' }), h('span', { text: 'EN' }));
-
-const m4a = () => demo('m4 m4a', { short: true }, topbar(langs()), fake(),
-  h('div', { class: 'tabsm' }, h('span', { class: 'is-on', text: 'Eserler' }), h('span', { text: 'Özel sipariş' }), h('span', { text: 'Sanatçı' }), h('span', { text: 'Sipariş' })));
-
-const m4b = () => demo('m4 m4b', { short: true }, topbar(langs()), fake(),
-  h('div', { class: 'pill' }, h('span', { class: 'is-on', text: 'Eserler' }), h('span', { text: 'Sanatçı' }), h('span', { class: 'pill__key', text: 'Sipariş ver' })));
-
+const fake = () => h('div', { class: 'fp' }, img('court-by-the-sea'), h('b', { text: 'Sahil' }), h('span', { text: 'Öğle vakti, boş kortlar ve palmiyeler. Serinin en sakin işleri burada.' }));
+const m4a = () => demo('m4 m4a', { short: true }, bar('TR'), fake(),
+  h('div', { class: 'tabs' }, h('span', { class: 'is-on', text: 'Eserler' }), h('span', { text: 'Özel sipariş' }), h('span', { text: 'Sanatçı' }), h('span', { text: 'Sipariş' })));
+const m4b = () => demo('m4 m4b', { short: true }, bar('TR'),
+  h('div', { class: 'nav' }, h('span', { class: 'is-on', text: 'Eserler' }), h('span', { text: 'Özel sipariş' }), h('span', { text: 'Sanatçı' }), h('span', { text: 'İletişim' })),
+  fake());
 function m4c() {
-  const link = (n, text, id) => h('span', { class: 'big' }, h('small', { text: n }), h('b', { text }), img(id));
-  const el = demo('m4 m4c is-open', { short: true },
-    topbar(h('button', { type: 'button', class: 'mn', text: 'Menü' })), fake(),
+  const toggle = h('span', { text: 'Kapat' });
+  const el = demo('m4 m4c is-open', { short: true }, bar(toggle), fake(),
     h('div', { class: 'over' },
-      link('01', 'Eserler', 'sheriff'), link('02', 'Özel sipariş', 'third-lane'), link('03', 'Sanatçı', 'bunker-morning'), link('04', 'Sipariş', 'court-by-the-sea'),
-      h('span', { class: 'over__foot', text: 'AZ · TR · EN · Instagram · WhatsApp' })));
-  el.addEventListener('click', () => el.classList.toggle('is-open'));
+      h('span', { text: 'Eserler' }), h('span', { text: 'Sipariş üzerine tablo' }), h('span', { text: 'Sanatçı' }), h('span', { text: 'Sipariş ve teslimat' }),
+      h('span', { class: 'over__foot' }, h('span', { text: 'AZ  TR  EN' }), h('span', { text: 'Instagram  WhatsApp' }))));
+  el.addEventListener('click', () => { toggle.textContent = el.classList.toggle('is-open') ? 'Kapat' : 'Menü'; });
   return el;
 }
 
 // ---- 5. Ordering ----
-const optrow = (label, sub, price, on) => h('span', { class: `opt5${on ? ' is-on' : ''}` }, h('span', {}, h('b', { text: label }), h('small', { text: sub })), h('b', { text: price }));
+const opt = (name, sub, price, on) => h('span', { class: `opt${on ? ' is-on' : ''}` }, h('span', {}, name, h('small', { text: sub })), h('span', { text: price }));
+const bg = id => { const el = img(id); el.className = 'bg'; return el; };
 const o5a = () => demo('o5 o5a', { short: true },
-  img('sheriff', 'bg'),
+  bg('sheriff'),
   h('div', { class: 'draw' },
-    h('span', { class: 'grip' }),
     h('span', { class: 'steps' }, h('b', { text: '1 Seçenek' }), h('span', { text: '2 İletişim' }), h('span', { text: '3 Talep' })),
-    optrow('Orijinal, 60 × 80 cm', 'Tek nüsha, imzalı', money(1400), true),
-    optrow('Baskı, 30 × 40 cm', 'Müze kalitesinde kâğıt', money(120)),
-    optrow('Baskı, 50 × 70 cm', 'Müze kalitesinde kâğıt', money(190)),
-    btn('Devam')));
-
+    opt('Orijinal, 60 × 80 cm', 'Tek nüsha, imzalı', money(1400), true),
+    opt('Baskı, 30 × 40 cm', 'Müze kalitesinde kâğıt', money(120)),
+    opt('Baskı, 50 × 70 cm', 'Müze kalitesinde kâğıt', money(190)),
+    mb('Devam')));
 const o5b = () => demo('o5 o5b', { short: true },
-  img('sheriff', 'bg'),
-  h('span', { class: 'bub', text: `Merhaba Diana Hanım, “Şerif” (orijinal, 60 × 80 cm, ${money(1400)}) için yazıyorum.` }),
-  h('div', { class: 'stick' }, h('span', {}, h('small', { text: 'Orijinal' }), h('b', { text: money(1400) })), btn('WhatsApp’tan yaz')));
-
+  bg('sheriff'),
+  h('div', { class: 'msg' }, h('small', { text: 'Gönderilecek mesaj' }), h('span', { text: `Merhaba Diana Hanım, “Şerif” (orijinal, 60 × 80 cm, ${money(1400)}) için yazıyorum.` })),
+  h('div', { class: 'stick' }, h('b', { text: money(1400) }), mb('WhatsApp’tan yaz')));
 function o5c() {
   const ids = ['sheriff', 'clay-court', 'third-lane', 'coast-hole'];
   const chosen = new Set(['sheriff', 'clay-court']);
   const thumbs = h('span', { class: 'tray__th' }), sum = h('b');
-  const cards = ids.map(id => h('button', { type: 'button', class: 'mini', 'aria-pressed': String(chosen.has(id)), 'aria-label': TITLE[id] }, img(id), h('span', { class: 'plus' })));
+  const cards = ids.map(id => h('button', { type: 'button', class: 'mini', 'aria-pressed': String(chosen.has(id)), 'aria-label': TITLE[id] }, img(id), h('i')));
   const draw = () => {
-    thumbs.replaceChildren(...[...chosen].map(id => img(id)));
+    thumbs.replaceChildren(...[...chosen].map(img));
     const total = [...chosen].reduce((n, id) => n + workById(id).original, 0);
-    sum.textContent = chosen.size ? `${chosen.size} eser · ${money(total)}` : 'Seçki boş';
+    sum.textContent = chosen.size ? `${chosen.size} eser, ${money(total)}` : 'Seçki boş';
   };
   cards.forEach((card, i) => card.addEventListener('click', () => {
     const id = ids[i];
@@ -236,51 +232,48 @@ function o5c() {
     draw();
   }));
   draw();
-  return demo('o5 o5c', { short: true }, h('div', { class: 'minis' }, cards), h('div', { class: 'tray' }, thumbs, sum, btn('Talebi gönder')));
+  return demo('o5 o5c', { short: true }, h('div', { class: 'minis' }, cards), h('div', { class: 'tray' }, thumbs, sum, mb('Talebi gönder')));
 }
 
 // ---- 6. Colour and type ----
-const tile6 = (cls, head, sub, swatches) => demo(`t6 ${cls}`, { short: true }, h('div', { class: 'in' },
-  h('span', { class: 'blk' }),
-  pic('clay-court'),
-  h('b', { class: 'hd', text: head }),
-  h('i', { class: 'sb', text: sub }),
-  h('span', { class: 'bd', text: 'Boya bıçakla, tek oturuşta sürüldü. Her eser imzalı ve tek nüsha.' }),
-  h('span', { class: 'row6' }, h('span', { class: 'bt', text: 'Sipariş ver' }), h('span', { class: 'ch', text: `${money(1250)}` })),
-  h('span', { class: 'sw' }, swatches.map(c => h('span', { class: `sw--${c}` })))));
-const t6a = () => tile6('t6a', 'Toprak kort', 'Yukarıdan serisi', ['a', 'b', 'c', 'd']);
-const t6b = () => tile6('t6b', 'Toprak kort', 'Yukarıdan serisi', ['a', 'b', 'c', 'd']);
-const t6c = () => tile6('t6c', 'Toprak kort', 'Yukarıdan serisi', ['a', 'b', 'c', 'd']);
+const tile6 = cls => demo(`t6 ${cls}`, { short: true }, h('div', { class: 'in' },
+  h('span', { class: 'field' }),
+  cv('clay-court'),
+  h('b', { class: 'hd', text: 'Toprak kort' }),
+  h('span', { class: 'mt', text: `${medium('clay-court')}, 80 × 82 cm` }),
+  h('span', { class: 'bd', text: 'Boya bıçakla, tek oturuşta sürüldü. Çizgiler en son, kuru fırçayla çekildi.' }),
+  h('span', { class: 'buy' }, mb('Sipariş ver'), h('b', { text: money(1250) })),
+  h('span', { class: 'sw' }, ['bg', 't1', 'raise', 'acc'].map(c => h('span', { class: `sw--${c}` })))));
 
 const sections = [
-  { title: 'Giriş banner’ı', ask: 'Siteye giren kişi ilk olarak ne görsün?', vars: [
-    ['Duvar boyunca', 'Bugünkü yön. Eserler gerçek ölçekte tek duvarda; kaydırdıkça kamera yana yürür, yazı ve bank farklı hızda kayar.', h1a],
-    ['Tek eser sahnede', 'Bir tablo ortada, dokununca eğilir; arkada dev isim, önde fiyat etiketi. Üç katman ayrı ayrı oynar.', h1b],
-    ['Uçuşan tablolar', 'Perspektifsiz (izometrik) bakış: tablolar zeminin üstünde süzülür, kaydırdıkça alçalıp yükselir.', h1c]] },
+  { title: 'Giriş', ask: 'Siteye giren kişi ilk olarak ne görsün?', vars: [
+    ['Duvar', 'Eserler tek duvarda, hepsi aynı ölçekte. Kaydırdıkça kamera duvar boyunca yürür. Bugünkü yönün sadeleşmiş hali.', h1a],
+    ['Tek tuval', 'Bir tuval, kalınlığıyla. Dokununca döner, kenarı görünür. Yazı duvarın boş tarafında durur.', h1b],
+    ['Boya', 'Ekranı boyanın kendisi doldurur. Kaydırdıkça tuvalin üzerinde gezinirsiniz.', h1c]] },
   { title: 'Eser kartı', ask: 'Koleksiyonda eserler nasıl dizilsin?', vars: [
-    ['Plaka', 'Bugünkü yön. Ekrana tek eser, gerçek ölçüsüyle; müze künyesi ve iki fiyat satırı.', c2a],
-    ['Eğilen ızgara', 'İki sütun, bir bakışta daha çok eser. Kartlar parmağa doğru eğilir, sütunlar farklı hızda kayar.', c2b],
-    ['Raf', 'Yana kaydırılan raf: ortadaki eser büyür, yandakiler dönerek geri çekilir.', c2c]] },
-  { title: 'Ürün önizleme', ask: 'Esere dokununca ne açılsın? (Bugünkü pencere yerine)', vars: [
-    ['Elinizde çevirin', 'Tablo kalınlığı olan gerçek bir nesne: sürükleyince döner, yan kenarı ve arkasındaki imza etiketi görünür.', p3a],
-    ['Duvarda görün', 'Tablo bir odada, gerçek ölçüsünde. Sürükleyince duvar, koltuk ve ön plan ayrı hızda kayar. Boyut seçince tablo küçülür.', p3b],
-    ['Sinematik açılış', 'Eser yerinden uçup dönerek öne gelir, ışık kararır, spot yanar, bilgiler sırayla belirir.', p3c]] },
+    ['Tek eser', 'Ekrana bir eser, kurşun kalemle ölçüleri, altında künye ve iki fiyat satırı.', c2a],
+    ['İki sütun', 'Resimler kendi oranlarında, çevrelerinde hiçbir şey yok. Bir bakışta daha çok eser.', c2b],
+    ['Fiyat listesi', 'Galerilerdeki liste gibi: ad, ölçü, fiyat. Satıra dokununca eser yukarıda asılır.', c2c]] },
+  { title: 'Ürün önizleme', ask: 'Esere dokununca ne açılsın?', vars: [
+    ['Elinizde çevirin', 'Tuval gerçek bir nesne. Sürükleyince döner, kenarı ve arkasındaki şasi ile not görünür.', p3a],
+    ['Duvarda görün', 'Tuval bir odada, gerçek ölçüsünde; merkezi yerden 145 cm. Boyut seçince küçülür, sürükleyince koltuğun yanından yürürsünüz.', p3b],
+    ['Odadan boyaya', 'Tek kamera hareketi: oda, duvar, boya. Dokundukça yaklaşır; en yakında sürükleyip boyada gezinirsiniz.', p3c]] },
   { title: 'Telefonda menü', ask: 'Telefonda gezinme nerede dursun?', vars: [
-    ['Alt sekmeler', 'Bugünkü yön. Dört bölüm altta, hep görünür.', m4a],
-    ['Yüzen hap', 'Altta küçük yüzen çubuk; “Sipariş ver” her zaman öne çıkar.', m4b],
-    ['Tam ekran menü', 'Üstte tek “Menü” düğmesi; açılınca dev yazılı, görselli tam ekran liste. Dokunun: kapanır.', m4c]] },
+    ['Alt sekmeler', 'Dört bölüm altta, hep görünür. Bugünkü yön.', m4a],
+    ['Üst satır', 'Bağlantılar ismin altında tek satır. Altta hiçbir şey kalmaz, resme daha çok yer açılır.', m4b],
+    ['Tam ekran', 'Üstte tek “Menü”. Açılınca yalnızca büyük yazılı liste. Dokunun, kapanır.', m4c]] },
   { title: 'Sipariş', ask: 'Müşteri siparişi nasıl versin?', vars: [
-    ['Adım adım çekmece', 'Alttan açılan çekmece: seçenek, iletişim, talep. Bugünkü akışın sadeleşmiş hali.', o5a],
-    ['Tek dokunuşla WhatsApp', 'Form yok. Hazır mesajla doğrudan Diana’ya yazılır; en hızlısı.', o5b],
-    ['Seçki', 'Birden çok eser seçkiye eklenir, tek talep olarak gönderilir. Kartlara dokunun.', o5c]] },
+    ['Adım adım', 'Alttan açılan pencere: seçenek, iletişim, talep. Bugünkü akışın sadeleşmiş hali.', o5a],
+    ['Doğrudan WhatsApp', 'Form yok. Hazır mesajla Diana’ya yazılır. En hızlısı.', o5b],
+    ['Seçki', 'Birkaç eser seçilir, tek talep gönderilir. Resimlere dokunun.', o5c]] },
   { title: 'Renk ve yazı', ask: 'Sitenin genel havası hangisi olsun?', vars: [
-    ['Kireçtaşı ve mürekkep', 'Bugünkü yön. Açık taş zemin, mürekkep siyahı, pirinç vurgu; dar ve yüksek büyük harf.', t6a],
-    ['Gece galerisi', 'Koyu duvar, tabloya düşen spot, ince italik serif başlıklar; daha sakin ve pahalı.', t6b],
-    ['Kil ve petrol', 'Ana renk tablolardan gelen kil kırmızısı, tamamlayıcısı petrol yeşili; kalın çizgi, sert gölge, şablon harf. En brutal olanı.', t6c]] }
+    ['Atölye duvarı', 'Astar beyazı, sıcak siyah, tek vurgu rengi kil. Başlıklar ince serif.', () => tile6('t6a')],
+    ['Akşam galerisi', 'Koyu, sıcak duvar. Renk yalnızca tabloda kalır.', () => tile6('t6b')],
+    ['Kil kort', 'Tablodan alınan kil rengi düz bir alan olarak, üzerinde beyaz kort çizgileri. Başlıklar serifsiz.', () => tile6('t6c')]] }
 ];
 
 // ---- Render ----
-const picks = (() => { try { return JSON.parse(localStorage.getItem('dm.lab') || '{}'); } catch { return {}; } })();
+const picks = (() => { try { return JSON.parse(localStorage.getItem('dm.lab2') || '{}'); } catch { return {}; } })();
 const codesEl = document.getElementById('pick-codes');
 const showPicks = () => {
   codesEl.replaceChildren(...sections.map((_, i) => h('span', { class: picks[i + 1] ? 'is-set' : null, text: `${i + 1}${picks[i + 1] || '–'}` })));
@@ -290,7 +283,7 @@ sections.forEach((sec, si) => {
   const n = si + 1;
   const cards = sec.vars.map(([name, note, make], vi) => {
     const letter = 'ABC'[vi], code = `${n}${letter}`;
-    const choose = h('button', { type: 'button', class: 'btn', 'aria-pressed': String(picks[n] === letter), text: `${code} olsun` });
+    const choose = h('button', { type: 'button', class: 'lb-btn', 'aria-pressed': String(picks[n] === letter), text: `${code} seç` });
     const card = h('article', { class: `lb-var${picks[n] === letter ? ' is-picked' : ''}` },
       h('div', { class: 'lb-var__head' }, h('span', { class: 'lb-var__code', text: code }), h('h3', { class: 'lb-var__name', text: name })),
       make(),
@@ -298,11 +291,11 @@ sections.forEach((sec, si) => {
       choose);
     choose.addEventListener('click', () => {
       picks[n] = picks[n] === letter ? undefined : letter;
-      try { localStorage.setItem('dm.lab', JSON.stringify(picks)); } catch { /* private mode: the choice lives for this visit */ }
+      try { localStorage.setItem('dm.lab2', JSON.stringify(picks)); } catch { /* private mode: the choice lives for this visit */ }
       cards.forEach((c, i) => {
         const on = picks[n] === 'ABC'[i];
         c.classList.toggle('is-picked', on);
-        c.querySelector('.btn').setAttribute('aria-pressed', String(on));
+        c.querySelector('.lb-btn').setAttribute('aria-pressed', String(on));
       });
       showPicks();
     });
@@ -324,8 +317,13 @@ copyBtn.addEventListener('click', async () => {
 
 // ---- Motion: one loop feeds every demo on screen ----
 const seen = new IntersectionObserver(entries => {
-  for (const e of entries) { const s = demos.find(d => d.el === e.target); if (s) s.seen = e.isIntersecting; }
-}, { rootMargin: '10% 0px' });
+  for (const e of entries) {
+    const s = demos.find(d => d.el === e.target);
+    if (!s) continue;
+    s.seen = e.isIntersecting;
+    if (e.intersectionRatio > .6 && !s.seenAt) s.seenAt = performance.now();
+  }
+}, { threshold: [0, .6] });
 for (const s of demos) {
   seen.observe(s.el);
   const aim = ev => {
@@ -346,22 +344,24 @@ for (const s of demos) {
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) s.el.addEventListener(type, drop);
 }
 function tick(now) {
-  const vh = innerHeight, sec = now / 1000;
+  const vh = innerHeight;
   for (const s of demos) {
     if (!s.seen) continue;
     const r = s.el.getBoundingClientRect();
     const d = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
-    const swayX = calm ? 0 : Math.sin(sec * .7 + s.phase) * s.sway, swayY = calm ? 0 : Math.cos(sec * .5 + s.phase) * s.sway * .5;
-    s.px += ((s.hot ? s.tx : swayX) - s.px) * .09;
-    s.py += ((s.hot ? s.ty : swayY) - s.py) * .09;
+    // one short move on arrival, then still
+    const age = s.nudge && s.seenAt && !calm ? (now - s.seenAt) / 1600 : 1;
+    const hintX = age < 1 ? Math.sin(Math.PI * age) * .8 : 0;
+    s.px += ((s.hot ? s.tx : hintX) - s.px) * .1;
+    s.py += ((s.hot ? s.ty : 0) - s.py) * .1;
     const st = s.el.style;
     st.setProperty('--d', d.toFixed(4));
     st.setProperty('--px', s.px.toFixed(4));
     st.setProperty('--py', s.py.toFixed(4));
     if (s.turn) {
       s.ry += (s.ryTo - s.ry) * .14;
-      s.sw += ((s.held ? 0 : swayX) - s.sw) * .08;
-      const deg = s.ry + s.sw * 26, rad = deg * Math.PI / 180;
+      s.sw += ((s.held ? 0 : hintX) - s.sw) * .1;
+      const deg = s.ry + s.sw * 34, rad = deg * Math.PI / 180;
       st.setProperty('--ry', `${deg.toFixed(2)}deg`);
       st.setProperty('--sx', Math.sin(rad).toFixed(4));
       st.setProperty('--cx', Math.abs(Math.cos(rad)).toFixed(4));

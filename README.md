@@ -84,8 +84,10 @@ A sales site for the painter Diana Mammadova, built as its own Vite entries in `
 - **3D museum (`museum.html`).** The earlier three.js version: ticket booth, doors, four rooms. Kept as an
   experiment and linked from the footer on desktop only; it did not hold up on phones.
 - **Design options (`lab.html`).** A temporary decision page: six elements (hero, work card, product preview,
-  phone navigation, ordering, colour and type) in three directions each, plus the proposed site map. Turkish
-  only, not linked from the shop; remove it once the choices are merged.
+  phone navigation, ordering, colour and type) in three directions each, plus the proposed site map. It carries
+  its own stylesheet (`src/styles/lab.css`) with a quieter direction than the shop: one warm neutral ramp, one
+  clay accent, Newsreader headlines, and the paintings shown as unframed canvases. Turkish only, not linked
+  from the shop; remove it once the choices are merged.
 - **Ordering.** No payment is taken. The form builds an order request with a code. It is handed to WhatsApp or
   email once `config.contact` in `storefront/diana/src/data.js` is filled in; until then the visitor copies the text.
 - **Content.** Works, sizes, prices and print editions live in `src/data.js`, all copy (Azerbaijani, Turkish,

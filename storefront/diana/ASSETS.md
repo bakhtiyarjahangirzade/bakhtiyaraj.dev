@@ -26,7 +26,8 @@ Diffuse maps were toned (saturation, brightness) and everything re-encoded as We
 glows and the laylight glass are drawn on canvas at run time.
 
 ## Type (`src/fonts/`)
-Big Shoulders Display and Big Shoulders Stencil, Fraunces (italic, variable) and Hanken Grotesk, all under
+Big Shoulders Display and Big Shoulders Stencil, Fraunces (italic, variable), Hanken Grotesk and Newsreader
+(variable, used by the design options page), all under
 the SIL Open Font License 1.1. Latin and Latin Extended subsets, so Azerbaijani and Turkish set correctly.
 Licences sit beside the files.
 
