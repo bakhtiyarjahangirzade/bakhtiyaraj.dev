@@ -90,6 +90,10 @@ A sales site for the painter Diana Mammadova, built as its own Vite entry in `st
 
 Develop with `npx vite --config storefront/vite.config.mjs` and open `/diana/`.
 
+The same page also builds on its own, at the site root: `storefront/diana/` has its own `package.json`,
+`vite.config.mjs` and `vercel.json`, used by a separate Vercel project whose Root Directory is that folder.
+That deployment sends `X-Robots-Tag: noindex` while the catalogue is still placeholder content.
+
 ## Run locally
 
 Requires Node.js 22 or newer. Dev dependencies (chess.js, supabase-js, Neutralinojs CLI,
