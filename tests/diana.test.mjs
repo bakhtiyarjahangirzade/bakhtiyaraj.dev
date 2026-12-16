@@ -44,13 +44,13 @@ test('every work has an image, a title and a description', () => {
 });
 
 test('the page stays inside the site content security policy', () => {
-  for (const page of ['index.html', 'museum.html']) {
+  for (const page of ['index.html', 'museum.html', 'lab.html']) {
     const html = read(page);
     assert.doesNotMatch(html, /\sstyle="/, `${page}: inline style attribute`);
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/, `${page}: inline script`);
     assert.doesNotMatch(html, /\s(?:src|href)="https?:/, `${page}: external resource`);
   }
-  for (const file of ['src/styles/site.css', 'src/styles/plate.css', 'src/styles/museum.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
+  for (const file of ['src/styles/site.css', 'src/styles/plate.css', 'src/styles/museum.css', 'src/styles/lab.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
   for (const file of readdirSync(new URL('src/', root), { recursive: true }).filter(f => /\.js$/.test(f))) {
     assert.doesNotMatch(read(`src/${file}`), /\bstyle="|innerHTML|fetch\(['"]https?:/, `${file}: CSP-unsafe pattern`);
   }

@@ -8,6 +8,6 @@ const root = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root,
-  build: { outDir: resolve(root, 'dist'), emptyOutDir: true, rollupOptions: { input: { index: resolve(root, 'index.html'), museum: resolve(root, 'museum.html') } } },
+  build: { outDir: resolve(root, 'dist'), emptyOutDir: true, rollupOptions: { input: { index: resolve(root, 'index.html'), museum: resolve(root, 'museum.html'), lab: resolve(root, 'lab.html') } } },
   plugins: [{ name: 'favicon-at-root', transformIndexHtml: html => html.replaceAll('/diana/favicon.svg', '/favicon.svg') }]
 });
