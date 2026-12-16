@@ -279,7 +279,6 @@ def kitchen():
     model('wooden_cutting_board', (-0.35, -1.1, 0.705), rot=0.4)
     for i, (x, y) in enumerate(((-0.42, -1.08), (-0.3, -1.14), (-0.2, -0.98))):
         model('lemon', (x, y, 0.745 if i < 2 else 0.705), rot=i * 1.3)
-    model('ceramic_vase_04', (-0.02, -0.78, 0.705))
     model('potted_plant_01', (-1.6, -0.45, 0), rot=2.2, scale=0.95)
     # pendant over the table, above the painting's top edge as the camera sees it
     cord = flat_mat('cord', (0.05, 0.05, 0.05), 0.5)
@@ -287,8 +286,8 @@ def kitchen():
     cyl('cord', 0.004, 0.55, (0, -1.05, H - 0.275), cord)
     cyl('pendant', 0.21, 0.17, (0, -1.05, H - 0.63), shade, r2=0.05, caps=False)
     if TIME == 'night': spot((0, -1.05, H - 0.66), (0, -1.05, 0.7), 420, angle=115, blend=0.5, color=kelvin(2700), radius=0.05)
-    downlights((-1.2, 1.2), 1.4, watts=150)
-    return win, 1.46
+    downlights((-1.2, 1.2), 1.5, watts=150)
+    return win, 1.58
 
 def bedroom():
     floor = tex_mat('floor', 'oak_wood_planks', 2.0, rough=None, bump=0.6)

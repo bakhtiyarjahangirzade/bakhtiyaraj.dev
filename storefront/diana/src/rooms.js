@@ -5,8 +5,10 @@
 // card where the canvas goes: multiplied over the painting, they give it the room's light.
 const urls = import.meta.glob('./rooms/*.webp', { eager: true, query: '?url', import: 'default' });
 const u = name => urls[`./rooms/${name}.webp`];
-const room = (id, cy) => ({ id, cx: 0.5, cy, cm: 0.0025, day: u(`${id}_day`), night: u(`${id}_night`), lmDay: u(`${id}_day_card`), lmNight: u(`${id}_night_card`), thumb: u(`${id}_thumb`) });
+// `h` is the height of the canvas centre above the floor and `clear` the height the furniture under it reaches,
+// both in centimetres: a tall work is hung a little higher so that its lower edge stays above the furniture.
+const room = (id, cy, h, clear) => ({ id, cx: 0.5, cy, cm: 0.0025, h, clear, day: u(`${id}_day`), night: u(`${id}_night`), lmDay: u(`${id}_day_card`), lmNight: u(`${id}_night_card`), thumb: u(`${id}_thumb`) });
 
-export const ROOMS = [room('living', 0.405), room('hall', 0.4), room('kitchen', 0.415), room('bedroom', 0.35)];
+export const ROOMS = [room('living', 0.405, 150, 86), room('hall', 0.4, 152, 72), room('kitchen', 0.385, 158, 94), room('bedroom', 0.35, 172, 122)];
 // the white card of the light pass, in centimetres
 export const CARD = { w: 100, h: 140 };

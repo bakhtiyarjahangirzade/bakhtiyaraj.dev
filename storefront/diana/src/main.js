@@ -140,14 +140,17 @@ function layout() {
   const left0 = (W - S0) / 2, top0 = clamp(0.42 * H - r.cy * S0, H - S0, 0);
   const fit = Math.min(0.86 * W / (w.cm[0] * r.cm * S0), 0.84 * H / (w.cm[1] * r.cm * S0));
   const S = S0 * fit, cw = w.cm[0] * r.cm * S, ch = w.cm[1] * r.cm * S;
-  const ox = r.cx * S, oy = r.cy * S;                         // canvas centre, in the still
+  // a tall work hangs a little higher so its lower edge clears the furniture, but never off the light card
+  const lift = clamp(r.clear + w.cm[1] / 2 - r.h, 0, Math.max(0, (CARD.h - w.cm[1]) / 2)) * r.cm;
+  const cyNow = r.cy - lift;
+  const ox = r.cx * S, oy = cyNow * S;                        // canvas centre, in the still
   Object.assign(cam.style, { width: px(S), height: px(S), left: px(W / 2 - ox), top: px(H / 2 - oy), transformOrigin: `${px(ox)} ${px(oy)}` });
   Object.assign(cnv.style, { width: px(cw), height: px(ch), left: px(ox - cw / 2), top: px(oy - ch / 2) });
   cnv.style.setProperty('--sh', px(cw * 0.012));
   const lw = CARD.w * r.cm * S, lh = CARD.h * r.cm * S;
-  for (const lm of [lmDay, lmNight]) Object.assign(lm.style, { width: px(lw), height: px(lh), left: px((cw - lw) / 2), top: px((ch - lh) / 2) });
+  for (const lm of [lmDay, lmNight]) Object.assign(lm.style, { width: px(lw), height: px(lh), left: px((cw - lw) / 2), top: px((ch - lh) / 2 + lift * S) });
   let s = 1, dx = 0, dy = 0;
-  if (view.z === 0) { s = 1 / fit; dx = left0 + r.cx * S0 - W / 2; dy = top0 + r.cy * S0 - H / 2; }
+  if (view.z === 0) { s = 1 / fit; dx = left0 + r.cx * S0 - W / 2; dy = top0 + cyNow * S0 - H / 2; }
   if (view.z === 2) {
     s = 2.7;
     const mx = Math.max(0, (cw * s - W) / 2 + 12), my = Math.max(0, (ch * s - H) / 2 + 12);
