@@ -25,7 +25,7 @@ body.mz-lock{overflow:hidden}
 .booth{position:fixed;z-index:40;inset:0;display:flex;align-items:center;padding:5.5rem clamp(1rem,6vw,6rem) 2rem;pointer-events:none}
 .booth__card{pointer-events:auto;width:min(25.5rem,100%);padding:0 1.6rem 1.7rem;border-radius:var(--cut);background:var(--s);box-shadow:10px 10px 0 var(--night-55);transition:transform .6s var(--ease),opacity .5s var(--ease)}
 .booth.is-off .booth__card{transform:translateY(2rem);opacity:0;pointer-events:none}
-.booth__sign{display:inline-block;margin:-1.15rem 0 1.2rem;padding:.4rem 1.1rem .32rem;background:var(--straw);color:var(--ink);font:900 2rem/1 var(--stencil);text-transform:uppercase;letter-spacing:.06em;box-shadow:4px 4px 0 var(--brass)}
+.booth__sign{display:inline-block;margin:-1.15rem 0 1.2rem;padding:.4rem 1.1rem .32rem;background:var(--straw);color:var(--ink);font:900 2rem/1 var(--stencil);text-transform:uppercase;box-shadow:4px 4px 0 var(--brass)}
 .booth__form,.booth__back{display:grid;gap:.9rem}
 .booth__lead{color:var(--fg)}
 .booth__hello{font:300 italic 2.3rem/1 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong)}
@@ -41,13 +41,13 @@ body.mz-lock{overflow:hidden}
 .printer.is-out .ticket{transform:none}
 @keyframes feed{from{transform:translateY(-104%)}to{transform:none}}
 .ticket__main{position:relative;padding:.9rem 1.1rem 1rem;background:var(--straw);border-right:2px dashed var(--ink-36)}
-.ticket__museum{margin:-.9rem -1.1rem .75rem;padding:.45rem 1.1rem .35rem;background:var(--ink);color:var(--straw);font:900 1.25rem/1.1 var(--stencil);text-transform:uppercase;letter-spacing:.06em}
+.ticket__museum{margin:-.9rem -1.1rem .75rem;padding:.45rem 1.1rem .35rem;background:var(--ink);color:var(--straw);font:900 1.25rem/1.1 var(--stencil);text-transform:uppercase}
 .ticket__label{font-size:.76rem;font-weight:700}
 .ticket__name{font:400 italic 2.4rem/.98 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;overflow-wrap:anywhere;margin-bottom:.65rem}
 .ticket__meta{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:.5rem;padding-top:.5rem;border-top:2px solid var(--ink)}
 .ticket__meta dt{font-size:.68rem;font-weight:700}
 .ticket__meta dd{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
-.ticket__admit{margin-top:.6rem;font:900 1.5rem/1 var(--stencil);text-transform:uppercase;letter-spacing:.08em}
+.ticket__admit{margin-top:.6rem;font:900 1.5rem/1 var(--stencil);text-transform:uppercase}
 .ticket__stub{display:grid;align-content:space-between;justify-items:center;padding:.8rem .4rem;background:var(--straw);text-align:center;transform-origin:0 0;transition:transform .7s cubic-bezier(.5,0,.8,.4),opacity .5s .25s ease}
 .ticket__stub p{font-size:.7rem;font-weight:700}
 .ticket__stub b{writing-mode:vertical-rl;font:900 1.35rem/1 var(--stencil);letter-spacing:.08em}
@@ -70,7 +70,7 @@ body.mz-lock{overflow:hidden}
 .hud__title b{font:900 clamp(2rem,4.2vw,3.6rem)/.86 var(--display);text-transform:uppercase;color:var(--chalk)}
 .hud__title span{padding:.42rem .85rem;background:var(--chalk);color:var(--ink);font-weight:600;font-size:.92rem;line-height:1;text-shadow:none;box-shadow:3px 3px 0 var(--brass);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
 .hud__title:hover span{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--brass)}
-.rail{position:absolute;left:clamp(1rem,4vw,3.5rem);right:clamp(1rem,4vw,3.5rem);bottom:max(1.1rem,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;pointer-events:auto}
+.rail{position:absolute;left:clamp(1rem,4vw,3.5rem);right:clamp(1rem,4vw,3.5rem);bottom:max(1.1rem,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
 .rail__stop{flex:1;height:2.4rem;padding:0;border:0;background:none;display:flex;align-items:flex-end}
 .rail__stop::before{content:'';display:block;width:100%;height:4px;background:var(--chalk-30);transform-origin:bottom;transition:transform .25s var(--ease),background-color .25s var(--ease)}
 .rail__stop:hover::before{transform:scaleY(2.5);background:var(--chalk)}
@@ -90,7 +90,7 @@ body.mz-lock{overflow:hidden}
 .focus.is-on .focus__nav{opacity:1}
 .focus__nav--prev{left:1rem}
 .focus__nav--next{right:calc(min(27rem,42vw) + 1rem)}
-.focus__nav[disabled]{opacity:.25!important;cursor:default}
+.focus__nav[disabled]{opacity:.35!important;cursor:not-allowed;color:var(--fg-soft);box-shadow:var(--press)}
 
 @media (max-width:760px){
   .booth{align-items:flex-end;padding:5rem .8rem 1rem}

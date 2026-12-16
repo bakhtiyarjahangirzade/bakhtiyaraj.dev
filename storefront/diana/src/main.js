@@ -39,7 +39,8 @@ function renderGrid() {
 
 // 2D product sheet
 const sheet = $('#sheet');
-const sheetImg = $('#sheet-img');
+const sheetImg = h('img', { alt: '' });
+$('#sheet-frame').append(sheetImg);
 let opener = null;
 const sheetPanel = createPanel($('#sheet-panel'), {
   onClose: () => sheet.close(),

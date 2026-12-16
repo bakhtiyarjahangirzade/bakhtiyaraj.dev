@@ -1,7 +1,7 @@
 // Site copy in Azerbaijani, Turkish and English. Each leaf is [az, tr, en].
 export const LANGS = ['az', 'tr', 'en'];
 const S = {
-  'meta.title': ['Diana Mammadova — rəsmlər və muzey', 'Diana Mammadova — tablolar ve müze', 'Diana Mammadova — paintings and museum'],
+  'meta.title': ['Diana Mammadova: rəsmlər və muzey', 'Diana Mammadova: tablolar ve müze', 'Diana Mammadova: paintings and museum'],
   'nav.works': ['Əsərlər', 'Eserler', 'Works'],
   'nav.artist': ['Rəssam', 'Sanatçı', 'Artist'],
   'nav.order': ['Sifariş', 'Sipariş', 'Ordering'],
@@ -9,7 +9,7 @@ const S = {
   'nav.lang': ['Dil', 'Dil', 'Language'],
   'skip': ['Məzmuna keç', 'İçeriğe geç', 'Skip to content'],
 
-  'hero.line': ['Divardan enib yanınıza gələn rəsmlər.', 'Duvardan inip yanınıza gelen tablolar.', 'Paintings that leave the wall to meet you.'],
+  'hero.line': ['Divardan enib yanınıza gələn rəsmlər', 'Duvardan inip yanınıza gelen tablolar', 'Paintings that leave the wall to meet you'],
   'hero.lead': [
     'Qalın yağlı boya, palitra bıçağı və bir az sehr. Əsərlərə burada baxın, ya da biletinizi alıb muzeyin içində gəzin.',
     'Kalın yağlı boya, palet bıçağı ve biraz sihir. Eserlere buradan bakın ya da biletinizi alıp müzenin içinde yürüyün.',
@@ -26,7 +26,7 @@ const S = {
   'works.lead': ['Hər əsər tək nüsxədir. Əksəriyyətinin çap versiyası da var.', 'Her eser tek nüshadır. Çoğunun baskı versiyonu da var.', 'Every original is one of one. Most are also available as prints.'],
   'works.count': ['{n} əsər', '{n} eser', '{n} works'],
   'works.from': ['{price}-dan', '{price}’den başlayan', 'from {price}'],
-  'works.open': ['{title} — detallara bax', '{title} — detaylara bak', '{title} — view details'],
+  'works.open': ['{title}, detallara bax', '{title}, detaylara bak', '{title}, view details'],
   'series.all': ['Hamısı', 'Hepsi', 'All'],
   'series.geese': ['Qazlar', 'Kazlar', 'Geese'],
   'series.above': ['Yuxarıdan', 'Yukarıdan', 'From above'],
@@ -42,11 +42,11 @@ const S = {
   'gate.hint': ['Kompüterdə daha rahatdır, telefonda da işləyir', 'Bilgisayarda daha rahat, telefonda da çalışır', 'Best on a computer, works on a phone'],
   'gate.sign': ['Gişə', 'Gişe', 'Tickets'],
 
-  'artist.title': ['Diana ilə tanış olun', 'Diana ile tanışın', 'Meet Diana'],
+  'artist.title': ['Rəssam', 'Ressam', 'The painter'],
   'artist.lede': [
-    'Qaza hersoq vüqarı verir, idman meydanına isə quşun gördüyü yerdən baxır.',
-    'Kaza dük vakarı veriyor, spor sahasına ise kuşun gördüğü yerden bakıyor.',
-    'She gives a goose the composure of a duke, and looks at a playing field from where a bird would.'
+    'Qaza hersoq vüqarı verir, idman meydanına isə quşun gördüyü yerdən baxır',
+    'Kaza dük vakarı veriyor, spor sahasına ise kuşun gördüğü yerden bakıyor',
+    'She gives a goose the composure of a duke, and looks at a playing field from where a bird would'
   ],
   'artist.p1': [
     'Diana Mammadova boyanı fırça ilə yox, daha çox palitra bıçağı ilə qoyur. Boya qalın düşür, işıq onun üstündə gəzir və rəsm otaqda saatdan-saata dəyişir.',
@@ -161,7 +161,7 @@ const S = {
   'm.soundon': ['Səsi aç', 'Sesi aç', 'Turn sound on'],
   'm.soundoff': ['Səsi bağla', 'Sesi kapat', 'Turn sound off'],
   'm.stops': ['Əsərlər', 'Eserler', 'Works'],
-  'm.goto': ['{n}. {title} — yanına get', '{n}. {title} — yanına git', '{n}. {title} — walk to it'],
+  'm.goto': ['{n}. {title}, yanına get', '{n}. {title}, yanına git', '{n}. {title}, walk to it'],
   'm.ticket': ['Qonaq', 'Misafir', 'Guest'],
   'm.end': ['Zalın sonu', 'Salonun sonu', 'End of the hall'],
   'm.nowebgl': [
