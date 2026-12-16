@@ -12,6 +12,8 @@
   "rewrites": [
     { "source": "/drop-questions", "destination": "/drop-questions/index.html" },
     { "source": "/drop-questions/", "destination": "/drop-questions/index.html" },
+    { "source": "/diana", "destination": "/diana/index.html" },
+    { "source": "/diana/", "destination": "/diana/index.html" },
     {
       "source": "/Luna/",
       "destination": "/Luna/index.html"
