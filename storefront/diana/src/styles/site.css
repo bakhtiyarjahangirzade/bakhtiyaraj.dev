@@ -17,6 +17,8 @@
   --brass:#b8914a;--brass-deep:#76571f;--chalk:#f6f2ea;--chalk-body:#d4d0c7;--straw:#efe3c8;
   --ink-body:#3a4147;--ink-soft:#646b70;
   --alarm:#b3261e;--alarm-deep:#7d1711;
+  --wood:#b79567;--wood-lo:#96774d;--canvas-back:#d9cdb6;
+  --gilt:linear-gradient(135deg,#e6cb85 0%,#a47a2c 22%,#f2dc9d 46%,#8a6722 70%,#d9b662 100%);
   --ink-12:rgba(23,28,32,.12);--ink-18:rgba(23,28,32,.18);--ink-30:rgba(23,28,32,.3);--ink-36:rgba(23,28,32,.36);
   --chalk-10:rgba(246,242,234,.1);--chalk-20:rgba(246,242,234,.2);--chalk-30:rgba(246,242,234,.32);--chalk-55:rgba(246,242,234,.55);--chalk-75:rgba(246,242,234,.76);
   --night-0:rgba(7,9,11,0);--night-35:rgba(7,9,11,.35);--night-55:rgba(7,9,11,.55);--night-85:rgba(7,9,11,.86);

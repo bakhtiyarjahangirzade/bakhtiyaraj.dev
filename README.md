@@ -69,28 +69,28 @@ mechanical step keys. Button clicks play a short radio-style effect, controlled
 by the master volume. The bundled MIT sample is reproducible with
 `python scripts/generate-click.py`; no third-party recording or network is needed.
 
-## Diana Mammadova: showroom and museum (`/diana/`)
+## Diana Mammadova: showroom (`/diana/`)
 
-A sales site for the painter Diana Mammadova, built as its own Vite entry in `storefront/diana/`.
+A sales site for the painter Diana Mammadova, built as its own Vite entries in `storefront/diana/`.
 
-- **Landing page.** The hero is a live three.js scene of the museum lobby. Below it: the collection with
-  series filters, a product sheet with original and print options, the artist section and how ordering works.
-  Azerbaijani, Turkish and English, chosen from the browser and switchable in the header.
-- **Museum.** A ticket booth takes a name (and optionally an email), prints a ticket, the doors open and the
-  paintings fly to their walls. Scrolling walks through four rooms; clicking a painting, or the "View details"
-  button, brings it forward with its details, price and order form. Arrow keys move between works, Escape closes.
+- **Main page (`index.html`).** No WebGL. The hero is an exploded view of one painting drawn without
+  perspective (CSS 3D transforms with no `perspective` are an orthographic projection): stretcher, canvas and
+  frame float apart and close into the picture as the page scrolls. The collection is a wall of plates, one per
+  work, whose layers (hall number, shadow, framed work with its measurements, text) slide at different depths.
+  A plate opens the product sheet with original and print options and the order request form.
+- **3D museum (`museum.html`).** The earlier three.js version: ticket booth, doors, four rooms. Kept as an
+  experiment and linked from the footer on desktop only; it did not hold up on phones.
 - **Ordering.** No payment is taken. The form builds an order request with a code. It is handed to WhatsApp or
   email once `config.contact` in `storefront/diana/src/data.js` is filled in; until then the visitor copies the text.
-- **Content.** Works, sizes, prices and print editions live in `src/data.js`, all copy in `src/i18n.js`.
-  Current titles, prices and artist text are placeholders (`config.preview` shows a footer note).
-- **Materials.** Floors, stone, plaster, wood and the environment light are CC0 sets from Poly Haven; see
-  `storefront/diana/ASSETS.md`. Rendering steps its quality down on slow devices and falls back to the 2D
-  collection when WebGL is unavailable. Reduced-motion visitors get the poster instead of the live hero.
-- **Checks.** `tests/diana.test.mjs` covers translations, catalogue data, bundled assets and the CSP.
+- **Content.** Works, sizes, prices and print editions live in `src/data.js`, all copy (Azerbaijani, Turkish,
+  English) in `src/i18n.js`. Current titles, prices and artist text are placeholders (`config.preview`).
+- **Assets.** Type and museum materials are credited in `storefront/diana/ASSETS.md`.
+- **Checks.** `tests/diana.test.mjs` covers translations, catalogue data, bundled assets, the CSP and that the
+  main page stays free of WebGL code.
 
 Develop with `npx vite --config storefront/vite.config.mjs` and open `/diana/`.
 
-The same page also builds on its own, at the site root: `storefront/diana/` has its own `package.json`,
+The same pages also build on their own, at the site root: `storefront/diana/` has its own `package.json`,
 `vite.config.mjs` and `vercel.json`, used by a separate Vercel project whose Root Directory is that folder.
 That deployment sends `X-Robots-Tag: noindex` while the catalogue is still placeholder content.
 

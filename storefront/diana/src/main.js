@@ -1,12 +1,14 @@
+// The layered site: exploded-view hero, the wall of plates, product sheet and order request. No WebGL.
 import './styles/site.css';
-import './styles/museum.css';
-import { t, setLang, getLang, detectLang, onLang, workTitle, applyI18n } from './i18n.js';
+import './styles/plate.css';
+import { t, setLang, getLang, detectLang, onLang, workTitle, workText, applyI18n } from './i18n.js';
 import { works, seriesIds, config, money, workById } from './data.js';
 import { createPanel, h } from './panel.js';
 
 const $ = sel => document.querySelector(sel);
 const state = { series: 'all' };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // Language
 for (const btn of document.querySelectorAll('[data-lang]')) btn.addEventListener('click', () => setLang(btn.dataset.lang));
@@ -14,38 +16,92 @@ const markLang = () => {
   for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === getLang()));
 };
 
-for (const img of document.querySelectorAll('[data-work-img]')) img.src = workById(img.dataset.workImg).src;
+// ---- The wall ----
+const lowest = w => Math.min(w.original, ...(w.prints ? config.prints.map(p => p.price) : []));
+const platesEl = $('#plates');
+const seen = new Set();
+const watcher = new IntersectionObserver(entries => {
+  for (const e of entries) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
+  schedule();
+}, { rootMargin: '25% 0px' });
 
-// Collection
 function renderChips() {
   $('#chips').replaceChildren(...seriesIds.map(id => h('button', {
     type: 'button', class: 'chip', 'aria-pressed': String(state.series === id), text: t('series.' + id),
-    onclick: () => { state.series = id; renderChips(); renderGrid(); }
+    onclick: () => { state.series = id; renderChips(); renderPlates(); }
   })));
 }
-const lowest = w => Math.min(w.original, ...(w.prints ? config.prints.map(p => p.price) : []));
-function renderGrid() {
+
+function renderPlates() {
   const list = works.filter(w => state.series === 'all' || w.series === state.series);
   $('#works-count').textContent = t('works.count', { n: String(list.length) });
-  $('#grid').replaceChildren(...list.map(w => h('li', null,
-    h('button', { type: 'button', class: 'card', 'aria-label': t('works.open', { title: workTitle(w) }), onclick: () => openSheet(w) },
-      h('span', { class: 'card__well' },
-        h('span', { class: 'card__no', 'aria-hidden': 'true', text: String(w.index + 1).padStart(2, '0') }),
-        h('img', { src: w.src, alt: '', loading: 'lazy' })),
-      h('span', { class: 'card__name', text: workTitle(w) }),
-      h('span', { class: 'card__meta', text: `${t('series.' + w.series)}, ${w.cm[0]} × ${w.cm[1]} ${t('p.cm')}` }),
-      h('span', { class: 'card__price', text: t('works.from', { price: money(lowest(w), getLang()) }) })))));
+  watcher.disconnect(); seen.clear();
+  platesEl.replaceChildren(...list.map(w => {
+    const img = h('img', { src: w.src, alt: '', loading: 'lazy', decoding: 'async' });
+    const open = () => openSheet(w);
+    const li = h('li', { class: 'plate' },
+      h('span', { class: 'plate__ghost', 'aria-hidden': 'true', text: String(w.index + 1).padStart(2, '0') }),
+      h('button', { type: 'button', class: 'plate__hang', 'aria-label': t('works.open', { title: workTitle(w) }), onclick: open },
+        h('span', { class: 'plate__shadow' }),
+        h('span', { class: `plate__frame plate__frame--${w.frame}` }, img),
+        h('span', { class: 'plate__dim plate__dim--w', text: t('plate.w', { n: String(w.cm[0]) }) }),
+        h('span', { class: 'plate__dim plate__dim--h', text: t('plate.h', { n: String(w.cm[1]) }) })),
+      h('div', { class: 'plate__info' },
+        h('p', { class: 'plate__series', text: `${t('series.' + w.series)}, ${w.year}` }),
+        h('h3', { class: 'plate__title', text: workTitle(w) }),
+        h('p', { class: 'plate__text', text: workText(w) }),
+        h('p', { class: 'plate__price', text: t('works.from', { price: money(lowest(w), getLang()) }) }),
+        h('button', { type: 'button', class: 'btn btn--key', text: t('plate.cta'), onclick: open })));
+    li.style.setProperty('--ratio', String(w.ratio));
+    watcher.observe(li);
+    return li;
+  }));
+  schedule();
 }
 
-// 2D product sheet
+// ---- Depth: one number per plate (how far it is from the middle of the screen), read by its layers in CSS ----
+const stage = $('#stage'), hero = $('#hero');
+const ease = x => x * x * (3 - 2 * x);
+let queued = false;
+function measure() {
+  queued = false;
+  const vh = innerHeight;
+  if (!calm) {
+    const r = hero.getBoundingClientRect();
+    const span = r.height - vh;
+    if (r.bottom > 0) stage.style.setProperty('--p', ease(span > 0 ? clamp(-r.top / span, 0, 1) : 1).toFixed(4));
+    for (const el of seen) {
+      const b = el.getBoundingClientRect();
+      el.style.setProperty('--d', clamp((b.top + b.height / 2 - vh / 2) / vh, -1.3, 1.3).toFixed(4));
+    }
+  }
+}
+function schedule() { if (!queued) { queued = true; requestAnimationFrame(measure); } }
+addEventListener('scroll', schedule, { passive: true });
+addEventListener('resize', schedule);
+
+// A mouse leans the exploded view and slides the shadows. Touch screens get the scroll movement only.
+if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  let tx = 0, ty = 0, x = 0, y = 0, running = false;
+  const root = document.documentElement;
+  const step = () => {
+    x += (tx - x) * 0.12; y += (ty - y) * 0.12;
+    stage.style.setProperty('--px', x.toFixed(4)); stage.style.setProperty('--py', y.toFixed(4));
+    for (const el of seen) el.style.setProperty('--px', x.toFixed(4));
+    if (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) requestAnimationFrame(step); else running = false;
+  };
+  addEventListener('pointermove', ev => {
+    tx = (ev.clientX / root.clientWidth) * 2 - 1; ty = (ev.clientY / root.clientHeight) * 2 - 1;
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }, { passive: true });
+}
+
+// ---- Product sheet ----
 const sheet = $('#sheet');
 const sheetImg = h('img', { alt: '' });
 $('#sheet-frame').append(sheetImg);
 let opener = null;
-const sheetPanel = createPanel($('#sheet-panel'), {
-  onClose: () => sheet.close(),
-  onMuseum: work => { sheet.close(); enterMuseum(work.id); }
-});
+const sheetPanel = createPanel($('#sheet-panel'), { onClose: () => sheet.close() });
 function openSheet(work) {
   opener = document.activeElement;
   sheetImg.src = work.src;
@@ -67,48 +123,11 @@ function renderFooter() {
   $('#foot-note').hidden = !config.preview;
 }
 
-// Museum. The 3D scene is the hero itself: it loads right after first paint and renders behind the name.
-let museum = null, booting = null, heroVisible = true;
-function bootMuseum() {
-  booting ||= import('./museum/app.js').then(async m => {
-    museum = m.createMuseum({ canvas: $('#stage') });
-    museum.setHeroVisible(heroVisible);
-    if (await museum.init()) document.body.classList.add('has-3d');
-    return museum;
-  });
-  return booting;
-}
-let entering = false;
-async function enterMuseum(focusId) {
-  if (entering) return;
-  entering = true;
-  document.body.setAttribute('aria-busy', 'true');
-  try { await (await bootMuseum()).open({ focusId }); }
-  finally { entering = false; document.body.removeAttribute('aria-busy'); }
-}
-for (const el of document.querySelectorAll('[data-enter]')) {
-  el.addEventListener('click', () => enterMuseum());
-  el.addEventListener('pointerenter', () => museum?.tease(true));
-  el.addEventListener('pointerleave', () => museum?.tease(false));
-  el.addEventListener('focus', () => museum?.tease(true));
-  el.addEventListener('blur', () => museum?.tease(false));
-}
-
-const bar = $('#bar');
-new IntersectionObserver(([entry]) => {
-  heroVisible = entry.isIntersecting;
-  bar.classList.toggle('is-solid', !heroVisible);
-  museum?.setHeroVisible(heroVisible);
-}, { rootMargin: '-72px 0px 0px 0px' }).observe($('#hero'));
-
-onLang(() => { markLang(); renderChips(); renderGrid(); sheetPanel.refresh(); if (sheet.open && sheetPanel.work) sheetImg.alt = workTitle(sheetPanel.work); });
+onLang(() => { markLang(); renderChips(); renderPlates(); sheetPanel.refresh(); if (sheet.open && sheetPanel.work) sheetImg.alt = workTitle(sheetPanel.work); });
 setLang(detectLang(), { persist: false });
 renderFooter();
 applyI18n();
+schedule();
 
-const params = new URLSearchParams(location.search);
-if (params.has('museum')) enterMuseum(params.get('work') || undefined);
-else {
-  if (workById(params.get('work'))) openSheet(workById(params.get('work')));
-  if (!calm) (window.requestIdleCallback || (fn => setTimeout(fn, 200)))(() => bootMuseum());
-}
+const wanted = workById(new URLSearchParams(location.search).get('work'));
+if (wanted) openSheet(wanted);

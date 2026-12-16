@@ -20,11 +20,13 @@ test('every string has Azerbaijani, Turkish and English with matching placeholde
 });
 
 test('every key used in the page and scripts exists', () => {
-  const html = read('index.html');
   const used = new Set();
-  for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1]);
-  for (const m of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of m[1].split(';')) used.add(pair.split(':')[1]);
-  for (const file of ['src/main.js', 'src/panel.js', 'src/museum/app.js']) {
+  for (const page of ['index.html', 'museum.html']) {
+    const html = read(page);
+    for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1]);
+    for (const m of html.matchAll(/data-i18n-attr="([^"]+)"/g)) for (const pair of m[1].split(';')) used.add(pair.split(':')[1]);
+  }
+  for (const file of ['src/main.js', 'src/museum-main.js', 'src/panel.js', 'src/museum/app.js']) {
     for (const m of read(file).matchAll(/\bt\('([a-z0-9.-]+)'/g)) used.add(m[1]);
   }
   // keys ending in a dot are prefixes completed at run time (series, works)
@@ -42,14 +44,23 @@ test('every work has an image, a title and a description', () => {
 });
 
 test('the page stays inside the site content security policy', () => {
-  const html = read('index.html');
-  assert.doesNotMatch(html, /\sstyle="/, 'inline style attribute');
-  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/, 'inline script');
-  assert.doesNotMatch(html, /\s(?:src|href)="https?:/, 'external resource');
-  for (const file of ['src/styles/site.css', 'src/styles/museum.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
+  for (const page of ['index.html', 'museum.html']) {
+    const html = read(page);
+    assert.doesNotMatch(html, /\sstyle="/, `${page}: inline style attribute`);
+    assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/, `${page}: inline script`);
+    assert.doesNotMatch(html, /\s(?:src|href)="https?:/, `${page}: external resource`);
+  }
+  for (const file of ['src/styles/site.css', 'src/styles/plate.css', 'src/styles/museum.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
   for (const file of readdirSync(new URL('src/', root), { recursive: true }).filter(f => /\.js$/.test(f))) {
     assert.doesNotMatch(read(`src/${file}`), /\bstyle="|innerHTML|fetch\(['"]https?:/, `${file}: CSP-unsafe pattern`);
   }
+});
+
+test('the main page does not load the 3D museum', () => {
+  const main = read('src/main.js');
+  assert.doesNotMatch(main, /museum\/|three/, 'main.js must stay free of WebGL code');
+  assert.match(read('index.html'), /src="\.\/src\/main\.js"/);
+  assert.match(read('museum.html'), /src="\.\/src\/museum-main\.js"/);
 });
 
 test('museum textures and fonts referenced in code are bundled', () => {
