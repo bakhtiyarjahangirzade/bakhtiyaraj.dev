@@ -1,53 +1,67 @@
-/* The layered site: an exploded view of a painting drawn without perspective, and a wall of plates whose
-   layers slide at different depths. No WebGL: only transforms, so it stays light on phones.
-   CSS 3D transforms with no `perspective` are an orthographic projection, which is the whole trick. */
+/* The layered site. Everything is drawn as an elevation, with no perspective: the hero is the gallery wall
+   seen straight on, the collection is a wall of plates, and depth comes only from layers sliding at different
+   rates. No WebGL: transforms only, so it stays light on phones. */
 
-/* ---- Hero: exploded view ---- */
-.xh{position:relative;height:210svh;background:var(--s)}
-.xh__stage{--p:0;--px:0;--py:0;position:sticky;top:0;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(var(--bar) + .6rem) var(--pad) clamp(1.2rem,4vh,2.6rem);overflow:clip}
-.xh__name{position:relative;z-index:0;font:900 clamp(3.6rem,17.6vw,18rem)/.8 var(--display);text-transform:uppercase;letter-spacing:.004em;color:var(--ink);margin-left:-.03em;transform:translate3d(0,calc(var(--p) * -1.5vh),0)}
-.xh__name span{display:block}
-.xh__field{position:relative;z-index:1;min-height:0}
-.ex{--w:min(44vw,26svh);--gap:calc(var(--w) * .3);--open:calc(1 - var(--p));position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:3/4;transform-style:preserve-3d;
-  transform:translate(-50%,-50%) translateX(calc(var(--open) * var(--w) * -.34)) rotateX(calc(var(--open) * 15deg + var(--py) * -3deg)) rotateY(calc(var(--open) * 38deg + var(--px) * 5deg))}
-.ex__layer{position:absolute;inset:0;transform:translateZ(calc(var(--i,0) * var(--gap) * var(--open)))}
-.ex__layer b{position:absolute;left:0;top:calc(100% + .45rem);padding-left:.6rem;border-left:1px solid var(--ink);font:500 .8rem/1.2 var(--text);color:var(--ink);white-space:nowrap;opacity:calc(1 - var(--p) * 2.4)}
-/* each label hangs off a different edge so they never stack */
-.ex__canvas b{left:52%}
-.ex__frame b{top:auto;bottom:calc(100% + .45rem);left:34%}
-.ex__shadow{inset:5% 4% 2% 6%;background:var(--ink-36);filter:blur(calc(var(--w) * .07));transform:translate3d(calc(var(--w) * .06),calc(var(--w) * .09),0);opacity:calc(.5 + var(--p) * .5)}
-.ex__card{--i:0;inset:auto auto 4% calc(100% + var(--w) * .16);width:calc(var(--w) * .4);padding:.5rem .6rem;background:var(--stone-hi);box-shadow:0 2px 6px var(--ink-18);display:grid;gap:.1rem;opacity:calc(var(--p) * 1.6 - .5)}
-.ex__card i{font:400 italic clamp(.8rem,1.5vw,1.05rem)/1.1 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1;color:var(--ink)}
-.ex__card span{font-size:.7rem;font-weight:600;color:var(--ink-soft)}
-.ex__stretcher{--i:1;background:
-  linear-gradient(var(--wood-lo),var(--wood-lo)) center/100% 7% no-repeat,
-  linear-gradient(var(--wood-lo),var(--wood-lo)) center/7% 100% no-repeat,
-  linear-gradient(var(--canvas-back),var(--canvas-back)) center/86% 89.5% no-repeat,
-  var(--wood);box-shadow:0 0 0 1px var(--ink-18)}
-.ex__canvas{--i:2;background:var(--ink);box-shadow:0 0 0 1px var(--ink-30)}
-.ex__canvas img{width:100%;height:100%;object-fit:cover;display:block}
-.ex__frame{--i:3;inset:calc(var(--w) * -.062);border:calc(var(--w) * .062) solid;border-image:var(--gilt) 1;box-shadow:inset 0 0 0 1px var(--ink-36),0 0 0 1px var(--ink-30)}
-.xh__copy{position:relative;z-index:2;display:grid;justify-items:start;gap:clamp(.7rem,1.8vh,1.1rem)}
-.xh__line{font:300 italic clamp(1.45rem,5.6vw,2.3rem)/1.1 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong);max-width:16em}
-.xh__cta{display:flex;flex-wrap:wrap;gap:.9rem}
-.xh__hint{font-size:.88rem;color:var(--fg-soft);opacity:calc(1 - var(--p) * 3)}
+/* Frames. The works carry one of two: a gilt moulding or a dark float frame. */
+.frame{position:relative;display:block;background:var(--ink)}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.frame--grand{border:var(--fw,12px) solid;border-image:var(--gilt) 1;box-shadow:inset 0 0 0 1px var(--gilt-edge),inset 0 0 0 calc(var(--fw,12px) * .22) var(--gilt-lip),0 0 0 1px var(--gilt-edge),var(--hang)}
+.frame--slim{padding:calc(var(--fw,12px) * .3);background:var(--float-gap);border:calc(var(--fw,12px) * .38) solid var(--float);box-shadow:0 0 0 1px var(--night-55),var(--hang)}
 
-/* ---- The wall: one plate per work ---- */
+/* ---- Hero: the wall ---- */
+.hw{--travel:0px;position:relative;height:calc(100svh + var(--travel) * .85);background:var(--s)}
+.hw__stage{--p:0;--px:0;position:sticky;top:0;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;padding-top:var(--bar);overflow:clip}
+.hw__wall{--wall-h:calc(100svh - var(--bar) - 17.5rem);--u:calc(var(--wall-h) * .64 / 120);position:relative;min-height:0;overflow:clip}
+/* far layer: lettering on the wall, travelling at under half the camera's speed */
+.hw__letters{position:absolute;left:0;top:5%;z-index:0;padding-left:var(--pad);font:900 calc(var(--wall-h) * .34)/.8 var(--display);text-transform:uppercase;white-space:nowrap;color:var(--stone-deep);pointer-events:none;transform:translate3d(calc(var(--p) * var(--travel) * -.42),0,0)}
+/* middle layer: the works, hung on a common centre line at one scale */
+.hw__row{position:absolute;left:0;top:0;bottom:15%;z-index:1;display:flex;align-items:center;gap:calc(var(--u) * 26);padding-inline:var(--pad);transform:translate3d(calc(var(--p) * var(--travel) * -1),0,0)}
+.hw__item{position:relative;flex:none}
+.hw__work{display:block;padding:0;border:0;background:none;color:inherit;--fw:calc(var(--u) * 5.2)}
+.hw__work .frame{width:calc(var(--u) * var(--cmw));height:calc(var(--u) * var(--cmh));box-sizing:content-box}
+.hw__work:focus-visible{outline-offset:6px}
+.hw__label{position:absolute;left:0;top:calc(100% + .7rem);display:grid;gap:.1rem;white-space:nowrap;pointer-events:none}
+.hw__label i{font:400 italic 1.02rem/1.1 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1;color:var(--fg-strong)}
+.hw__label span{font-size:.8rem;color:var(--fg-soft);font-variant-numeric:tabular-nums}
+/* near layer: a bench in front of the wall, travelling faster than the camera */
+.hw__bench{position:absolute;left:100%;bottom:calc(8% - 1px);z-index:2;width:calc(var(--u) * 128);height:calc(var(--u) * 21);pointer-events:none;transform:translate3d(calc(var(--p) * var(--travel) * -1.3),0,0)}
+.hw__bench::before{content:'';position:absolute;inset:0 0 48% 0;border-radius:calc(var(--u) * 7) calc(var(--u) * 7) calc(var(--u) * 1.5) calc(var(--u) * 1.5);background:linear-gradient(var(--slate-hi),var(--slate) 34%,var(--ink));box-shadow:0 calc(var(--u) * 1.4) 0 var(--float)}
+.hw__bench i{position:absolute;top:52%;bottom:0;width:calc(var(--u) * 4);background:var(--float)}
+.hw__bench i:first-child{left:10%}.hw__bench i:last-child{right:10%}
+.hw__floor{position:absolute;left:0;right:0;bottom:0;height:8%;z-index:1;background:var(--oak);border-top:calc(var(--u) * 2.4) solid var(--stone-hi);box-shadow:0 -1px 0 var(--ink-18)}
+.hw__band{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem 2rem;align-items:end;padding:1.1rem var(--pad) max(1.1rem,env(safe-area-inset-bottom));background:var(--s);box-shadow:0 -1px 0 var(--ink-12)}
+.hw__name{font:900 clamp(2.3rem,11.6vw,5.4rem)/.82 var(--display);text-transform:uppercase;letter-spacing:.004em;color:var(--ink);white-space:nowrap;margin-left:-.02em}
+.hw__prop{margin-top:.5rem;font:300 italic clamp(1.15rem,4.6vw,1.7rem)/1.15 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong)}
+.hw__from{display:flex;gap:1.8rem}
+.hw__from dt{font-size:.82rem;color:var(--fg-soft)}
+.hw__from dd{font:900 1.55rem/1 var(--display);color:var(--fg-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hw__cta{display:flex;flex-wrap:wrap;gap:.8rem}
+.hw__cta .btn{flex:1 1 auto}
+.hw__hint{font-size:.85rem;color:var(--fg-soft);opacity:calc(1 - var(--p) * 4)}
+
+/* ---- The wall of plates ---- */
 .wall{background:var(--s);padding-top:clamp(3.5rem,8vw,7rem)}
-.wall__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.4rem 2rem;padding:0 var(--pad) clamp(1rem,3vw,2.4rem)}
-.wall__lead{margin-top:.9rem;max-width:36em}
+.wall__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.4rem 2rem;padding:0 var(--pad) 1.4rem}
+.wall__lead{margin-top:.9rem;max-width:38em}
 .wall__lead #works-count{color:var(--fg-soft)}
-.plate{--d:0;--px:0;position:relative;display:grid;justify-items:center;align-content:center;gap:clamp(2.6rem,6vh,3.6rem);min-height:92svh;padding:clamp(3.4rem,9vh,6rem) var(--pad);border-top:1px solid var(--ink-12);overflow:clip}
-/* far layer: the hall number, moving slower than the page */
+/* a strip of small pictures to jump to a work */
+.strip{position:sticky;top:var(--bar);z-index:5;display:flex;gap:.6rem;padding:.6rem var(--pad);background:var(--s);box-shadow:0 1px 0 var(--ink-12);overflow-x:auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip a{flex:none;display:grid;place-items:center;width:3rem;height:3rem;padding:.3rem;border-radius:var(--cut-sm);box-shadow:var(--raise-sm);text-decoration:none}
+.strip a[aria-current="true"]{box-shadow:var(--press);background:linear-gradient(var(--mark),var(--mark)) left bottom/100% 3px no-repeat,var(--s)}
+.strip img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.series{display:grid;gap:.5rem;padding:clamp(2.6rem,7vw,5rem) var(--pad) clamp(1rem,3vw,2rem);border-top:3px solid var(--rule)}
+.series__name{font:900 clamp(2.4rem,7.4vw,5rem)/.86 var(--display);text-transform:uppercase;color:var(--fg-strong)}
+.series__text{font:300 italic clamp(1.2rem,3.4vw,1.7rem)/1.2 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg);max-width:26em}
+.plate{--d:0;--px:0;--pu:min(calc(76vw / 82),calc(60svh / 120));position:relative;display:grid;justify-items:center;align-content:center;gap:clamp(2.8rem,6vh,3.6rem);min-height:88svh;padding:clamp(3.2rem,8vh,5.5rem) var(--pad);scroll-margin-top:calc(var(--bar) + 4rem);overflow:clip}
+.plate + .plate{border-top:1px solid var(--ink-12)}
+/* far layer: the work's number on the wall */
 .plate__ghost{position:absolute;z-index:0;top:4%;left:var(--pad);font:900 clamp(8rem,38vw,30rem)/.78 var(--stencil);color:var(--stone-deep);pointer-events:none;transform:translate3d(0,calc(var(--d) * -84px),0)}
-.plate:nth-child(even) .plate__ghost{left:auto;right:var(--pad)}
-/* middle layer: the framed work, its shadow and its measurements */
-.plate__hang{position:relative;z-index:1;display:block;width:min(70vw,calc(58svh * var(--ratio,.75)));padding:0;border:0;background:none;color:inherit}
-.plate__shadow{position:absolute;z-index:0;inset:4% 3% -1% 4%;background:var(--ink-36);filter:blur(20px);transform:translate3d(calc(12px + var(--px) * -10px),calc(20px + var(--d) * 26px),0)}
-.plate__frame{position:relative;z-index:1;display:block;border:var(--fw,10px) solid;border-image:var(--gilt) 1;background:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-36),0 0 0 1px var(--ink-30)}
-.plate__frame--grand{--fw:clamp(12px,2.2vw,22px)}
-.plate__frame--slim{--fw:clamp(6px,.9vw,10px)}
-.plate__frame img{display:block;width:100%;height:auto}
+.plate.is-flip .plate__ghost{left:auto;right:var(--pad)}
+/* middle layer: the framed work at scale, its shadow and its measurements */
+.plate__hang{position:relative;z-index:1;display:block;padding:0;border:0;background:none;color:inherit;--fw:calc(var(--pu) * 5.2)}
+.plate__hang .frame{z-index:1;width:calc(var(--pu) * var(--cmw));height:calc(var(--pu) * var(--cmh));box-sizing:content-box}
+.plate__shadow{position:absolute;z-index:0;inset:5% 3% -1% 5%;background:var(--ink-36);filter:blur(20px);transform:translate3d(calc(12px + var(--px) * -10px),calc(18px + var(--d) * 26px),0)}
 .plate__hang:focus-visible{outline-offset:8px}
 .plate__dim{position:absolute;z-index:1;display:flex;align-items:center;gap:.6rem;font-size:.76rem;font-weight:500;line-height:1;color:var(--fg-soft);white-space:nowrap;transform:translate3d(0,calc(var(--d) * 10px),0)}
 .plate__dim::before,.plate__dim::after{content:'';flex:1;background:currentColor}
@@ -55,32 +69,98 @@
 .plate__dim--w::before,.plate__dim--w::after{height:1px}
 .plate__dim--h{top:0;bottom:0;left:calc(100% + .9rem);writing-mode:vertical-rl;border-block:1px solid currentColor;width:.7rem}
 .plate__dim--h::before,.plate__dim--h::after{width:1px}
-/* near layer: the words, moving a little faster than the page */
-.plate__info{position:relative;z-index:2;display:grid;justify-items:start;gap:.55rem;width:100%;max-width:30rem;transform:translate3d(0,calc(var(--d) * 30px),0)}
-.plate__series{font-size:.92rem;color:var(--fg-soft)}
-.plate__title{font:300 italic clamp(2.3rem,7vw,3.6rem)/.95 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong)}
-.plate__text{max-width:30em}
-.plate__price{font:900 1.9rem/1 var(--display);color:var(--fg-strong);font-variant-numeric:tabular-nums;margin-top:.3rem}
-.plate__info .btn{margin-top:.5rem}
-.plates__empty{padding:3rem var(--pad)}
+/* near layer: the caption and the prices */
+.plate__info{position:relative;z-index:2;display:grid;justify-items:start;gap:.5rem;width:100%;max-width:30rem;transform:translate3d(0,calc(var(--d) * 30px),0)}
 
+.plate__title{margin:0;font:300 italic clamp(2.3rem,7vw,3.6rem)/.95 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong)}
+.plate__caption{font-size:.95rem;color:var(--fg-soft)}
+.plate__text{max-width:30em}
+.plate__prices{display:grid;gap:.35rem;width:100%;margin-top:.5rem;border-top:3px solid var(--rule);padding-top:.7rem}
+.plate__prices div{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.plate__prices dt{color:var(--fg)}
+.plate__prices dd{font:900 1.6rem/1 var(--display);color:var(--fg-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
+.plate__prices .is-sold dd{font:600 1rem/1.2 var(--text);color:var(--alarm)}
+.plate__info .btn{margin-top:.6rem}
+
+/* ---- Commission ---- */
+.com{display:grid;gap:clamp(1.6rem,4vw,4rem);padding:clamp(3.5rem,8vw,7rem) var(--pad);background:var(--s)}
+.com .title{color:var(--chalk)}
+.com__lead{margin-top:1rem;font:300 italic clamp(1.25rem,3.6vw,1.75rem)/1.22 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;color:var(--fg-strong);max-width:24em}
+.com__form form,.com__done{display:grid;gap:.9rem;max-width:32rem}
+.com__form .btn{justify-self:start}
+
+/* ---- The layers of a painting (in the painter section) ---- */
+.anatomy{--p:0;--px:0;--py:0;position:relative;display:grid;justify-items:center;gap:1.2rem;padding:clamp(1rem,6vw,3rem) 0 0}
+.anatomy figcaption{font-size:.9rem;color:var(--fg-soft)}
+.ex{--w:min(40vw,15rem);--gap:calc(var(--w) * .3);--open:calc(1 - var(--p));position:relative;width:var(--w);aspect-ratio:3/4;margin:calc(var(--w) * .28) calc(var(--w) * .5) calc(var(--w) * .3) calc(var(--w) * .1);transform-style:preserve-3d;
+  transform:translateX(calc(var(--open) * var(--w) * -.2)) rotateX(calc(var(--open) * 15deg + var(--py) * -3deg)) rotateY(calc(var(--open) * 38deg + var(--px) * 5deg))}
+.ex__layer{position:absolute;inset:0;transform:translateZ(calc(var(--i,0) * var(--gap) * var(--open)))}
+.ex__layer b{position:absolute;left:0;top:calc(100% + .45rem);padding-left:.6rem;border-left:1px solid var(--ink);font:500 .8rem/1.2 var(--text);color:var(--ink);white-space:nowrap;opacity:calc(1 - var(--p) * 2.4)}
+.ex__canvas b{left:52%}
+.ex__frame b{top:auto;bottom:calc(100% + .45rem);left:34%}
+.ex__shadow{inset:5% 4% 2% 6%;background:var(--ink-36);filter:blur(calc(var(--w) * .07));transform:translate3d(calc(var(--w) * .06),calc(var(--w) * .09),0);opacity:calc(.5 + var(--p) * .5)}
+.ex__stretcher{--i:1;background:
+  linear-gradient(var(--wood-lo),var(--wood-lo)) center/100% 7% no-repeat,
+  linear-gradient(var(--wood-lo),var(--wood-lo)) center/7% 100% no-repeat,
+  linear-gradient(var(--canvas-back),var(--canvas-back)) center/86% 89.5% no-repeat,
+  var(--wood);box-shadow:0 0 0 1px var(--ink-18)}
+.ex__canvas{--i:2;background:var(--ink);box-shadow:0 0 0 1px var(--ink-30)}
+.ex__canvas img{width:100%;height:100%;object-fit:cover;display:block}
+.ex__frame{--i:3;inset:calc(var(--w) * -.062);border:calc(var(--w) * .062) solid;border-image:var(--gilt) 1;box-shadow:inset 0 0 0 1px var(--gilt-edge),0 0 0 1px var(--gilt-edge)}
+
+/* ---- Product sheet tools: zoom, share, previous and next ---- */
+.sheet__art{position:relative}
+.sheet__frame{overflow:hidden;cursor:zoom-in}
+.sheet__frame img{transition:transform .28s var(--ease)}
+.sheet__frame.is-zoom{cursor:zoom-out;touch-action:none}
+.sheet__frame.is-zoom img{transform:scale(2.5)}
+.sheet__tools{position:absolute;left:0;right:0;bottom:max(.9rem,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:.8rem}
+.sheet__tools .knob[aria-pressed="false"]{box-shadow:var(--raise-sm)}
+.sheet__tools .knob[aria-pressed="true"]{box-shadow:var(--press)}
+.sheet__tools .knob[disabled]{color:var(--fg-soft);background:var(--stone-deep);box-shadow:none;cursor:not-allowed}
+.sheet__toast{position:absolute;left:50%;bottom:5rem;transform:translateX(-50%);padding:.45rem .9rem;background:var(--ink);color:var(--chalk);font-size:.9rem;font-weight:500;border-radius:var(--cut-sm);opacity:0;transition:opacity .2s var(--ease);pointer-events:none;white-space:nowrap}
+.sheet__toast.is-on{opacity:1}
+
+/* ---- Phone tab bar ---- */
+.tabs{display:none}
 .foot__museum{display:none}
 @media (hover:hover) and (pointer:fine){.foot__museum{display:inline}}
 
+@media (max-width:760px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;padding:.5rem .6rem max(.5rem,env(safe-area-inset-bottom));background:var(--stone);box-shadow:0 -1px 0 var(--ink-12)}
+  .tabs a{display:grid;place-items:center;min-height:2.75rem;padding:.3rem;border-radius:var(--cut-sm);font-size:.86rem;font-weight:600;color:var(--ink-body);text-decoration:none;text-align:center;line-height:1.1}
+  .tabs a[aria-current="true"]{color:var(--ink);box-shadow:var(--press)}
+  .foot{padding-bottom:5.5rem}
+  .hw__band{padding-bottom:calc(4.4rem + env(safe-area-inset-bottom))}
+  .hw__wall{--wall-h:calc(100svh - var(--bar) - 21.5rem)}
+  .hw__from dd{font-size:1.35rem}
+  .sheet__tools{bottom:.6rem}
+  .sheet__toast{bottom:4.2rem}
+}
 @media (min-width:900px){
-  .xh__stage{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .xh__name{grid-column:1;grid-row:1;font-size:clamp(5rem,10.6vw,13.5rem)}
-  .xh__field{grid-column:2;grid-row:1/3}
-  .ex{--w:min(21vw,46svh);top:50%;left:54%}
-  .xh__copy{grid-column:1;grid-row:2;align-self:end}
-  .xh__line{font-size:clamp(1.8rem,2.6vw,2.5rem)}
-  .plate{grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;justify-items:stretch;column-gap:clamp(1rem,2vw,2rem);min-height:100svh}
-  .plate__hang{grid-column:2/span 5;justify-self:center;width:min(100%,calc(70svh * var(--ratio,.75)))}
+  .hw__wall{--wall-h:calc(100svh - var(--bar) - 8.5rem)}
+  .hw__band{grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:clamp(1.5rem,3.4vw,3.6rem)}
+  .hw__cta{justify-content:flex-end}
+  .hw__name{font-size:clamp(2.6rem,4.3vw,4.6rem)}
+  .hw__prop{font-size:clamp(1.3rem,1.7vw,1.7rem)}
+  .hw__hint{grid-column:1/-1;margin-top:-.3rem}
+  .hw__cta .btn{flex:none}
+  .plate{--pu:min(calc(40vw / 82),calc(72svh / 120));grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;justify-items:stretch;column-gap:clamp(1rem,2vw,2rem);min-height:100svh}
+  .plate__hang{grid-column:2/span 5;justify-self:center}
   .plate__info{grid-column:8/span 4}
-  .plate:nth-child(even) .plate__hang{grid-column:7/span 5;grid-row:1}
-  .plate:nth-child(even) .plate__info{grid-column:2/span 4;grid-row:1}
+  .plate.is-flip .plate__hang{grid-column:7/span 5;grid-row:1}
+  .plate.is-flip .plate__info{grid-column:2/span 4;grid-row:1}
+  .com{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .ex{--w:min(17vw,17rem)}
 }
 @media (prefers-reduced-motion:reduce){
-  .xh{height:auto}
-  .xh__stage{--p:1;position:relative}
+  /* no camera move: the wall becomes an ordinary sideways scroller */
+  .hw{height:auto}
+  .hw__stage{position:relative}
+  .hw__wall{overflow-x:auto}
+  .hw__row{position:relative;height:calc(var(--wall-h) * .92);transform:none}
+  .hw__letters,.hw__bench{display:none}
+  .anatomy{--p:1}
 }
+/* on a plate the shadow is its own layer, so the frame carries none */
+.plate__hang .frame{--hang:0 0 0 transparent}

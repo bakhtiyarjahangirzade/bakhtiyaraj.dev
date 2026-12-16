@@ -34,7 +34,7 @@ function renderGrid() {
         h('img', { src: w.src, alt: '', loading: 'lazy' })),
       h('span', { class: 'card__name', text: workTitle(w) }),
       h('span', { class: 'card__meta', text: `${t('series.' + w.series)}, ${w.cm[0]} × ${w.cm[1]} ${t('p.cm')}` }),
-      h('span', { class: 'card__price', text: t('works.from', { price: money(lowest(w), getLang()) }) })))));
+      h('span', { class: 'card__price', text: t('works.from', { price: money(lowest(w)) }) })))));
 }
 
 // 2D product sheet

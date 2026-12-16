@@ -35,6 +35,13 @@ export function saveOrder(order) {
   write('dm.orders', list.slice(-30));
 }
 
+// Name, contact and city from the visitor's latest request, so a second form starts filled in.
+export function lastContact() {
+  const list = read('dm.orders', []);
+  const o = list[list.length - 1] || {};
+  return { name: o.name || '', contact: o.contact || '', city: o.city || '' };
+}
+
 export function orderCode() {
   const d = new Date();
   const stamp = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');

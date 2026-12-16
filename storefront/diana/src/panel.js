@@ -2,7 +2,7 @@
 // One component, mounted in the 2D sheet and in the museum's cinematic view.
 import { t, getLang, workTitle, workText } from './i18n.js';
 import { config, optionsFor, priceOf, money, works } from './data.js';
-import { getTicket, saveOrder, orderCode } from './visitor.js';
+import { getTicket, saveOrder, orderCode, lastContact } from './visitor.js';
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -70,9 +70,9 @@ export function createPanel(host, { onClose, onMuseum, onView } = {}) {
       h('fieldset', { class: 'opts' },
         h('legend', { text: t('p.choose') }),
         opts.map(o => h('label', { class: 'opt' },
-          h('input', { type: 'radio', name: 'opt', value: o.id, checked: o.id === s.option, onchange: () => { s.option = o.id; sync(); } }),
+          h('input', { type: 'radio', name: 'opt', value: o.id, checked: o.id === s.option, disabled: o.soldOut, onchange: () => { s.option = o.id; sync(); } }),
           h('span', { class: 'opt__name', text: optionLabel(w, o) }),
-          h('span', { class: 'opt__note', text: o.kind === 'original' ? t('p.originalnote') : t('p.printnote') }),
+          h('span', { class: 'opt__note', text: o.soldOut ? t('pl.sold') : o.kind === 'original' ? t('p.originalnote') : t('p.printnote') }),
           h('span', { class: 'opt__price', text: money(o.price, getLang()) })))),
       h('label', { class: 'switch' }, frame, h('span', { class: 'switch__track' }), h('span', null, t('p.frame'), frameHint)),
       h('div', { class: 'panel__buy' },
@@ -90,7 +90,8 @@ export function createPanel(host, { onClose, onMuseum, onView } = {}) {
 
   function form() {
     const ticket = getTicket();
-    s.form ||= { name: ticket?.name || '', contact: ticket?.email || '', city: '', note: '' };
+    const last = lastContact();
+    s.form ||= { name: ticket?.name || last.name || '', contact: ticket?.email || last.contact || '', city: last.city || '', note: '' };
     const field = (key, label, attrs = {}) => {
       const tag = key === 'note' ? 'textarea' : 'input';
       const input = h(tag, { class: 'well', name: key, id: `o-${key}`, ...attrs, 'aria-invalid': s.errors[key] ? 'true' : null, 'aria-describedby': s.errors[key] ? `o-${key}-err` : null });
@@ -188,7 +189,8 @@ export function createPanel(host, { onClose, onMuseum, onView } = {}) {
 
   return {
     show(work) {
-      Object.assign(s, { work, option: 'original', framed: false, view: 'detail', errors: {}, order: null });
+      const first = optionsFor(work).find(o => !o.soldOut) || optionsFor(work)[0];
+      Object.assign(s, { work, option: first.id, framed: false, view: 'detail', errors: {}, order: null });
       onView?.('detail');
       render();
       host.scrollTop = 0;

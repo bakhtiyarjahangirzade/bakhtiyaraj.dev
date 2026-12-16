@@ -17,6 +17,8 @@ export const config = {
   framePrice: 90
 };
 
+// Add `sold: true` once an original has gone: it stays on the wall, marked as sold, and only its prints
+// can be ordered.
 // `cm` is width × height of the original. `side` places the work in the museum hall
 // (-1 left wall, 1 right wall, 0 the end wall). The order below is the walking order.
 export const works = [
@@ -34,7 +36,7 @@ export const seriesIds = ['all', 'geese', 'above', 'coast'];
 export const workById = id => works.find(w => w.id === id);
 
 export function optionsFor(work) {
-  const list = [{ id: 'original', kind: 'original', size: `${work.cm[0]} × ${work.cm[1]}`, price: work.original }];
+  const list = [{ id: 'original', kind: 'original', size: `${work.cm[0]} × ${work.cm[1]}`, price: work.original, soldOut: !!work.sold }];
   if (work.prints) for (const p of config.prints) list.push({ ...p, kind: 'print' });
   return list;
 }
@@ -44,7 +46,13 @@ export function priceOf(work, optionId, framed) {
   return opt.price + (framed && opt.kind === 'print' ? config.framePrice : 0);
 }
 
-export function money(value, lang) {
-  const n = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'az-AZ', { maximumFractionDigits: 0 }).format(value);
-  return config.currency === 'AZN' ? `${n} ₼` : `${n} ${config.currency}`;
+// Thousands are grouped with a narrow space in every language, so a price reads the same everywhere.
+export function money(value) {
+  const n = String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return config.currency === 'AZN' ? `${n}\u00a0₼` : `${n}\u00a0${config.currency}`;
 }
+
+// The page hangs the works series by series; the museum keeps its own walking order.
+export const seriesOrder = ['geese', 'above', 'coast'];
+export const wallWorks = [...works].sort((a, b) => seriesOrder.indexOf(a.series) - seriesOrder.indexOf(b.series) || a.index - b.index);
+export const lowestPrint = work => (work.prints ? Math.min(...config.prints.map(p => p.price)) : null);

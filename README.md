@@ -73,11 +73,14 @@ by the master volume. The bundled MIT sample is reproducible with
 
 A sales site for the painter Diana Mammadova, built as its own Vite entries in `storefront/diana/`.
 
-- **Main page (`index.html`).** No WebGL. The hero is an exploded view of one painting drawn without
-  perspective (CSS 3D transforms with no `perspective` are an orthographic projection): stretcher, canvas and
-  frame float apart and close into the picture as the page scrolls. The collection is a wall of plates, one per
-  work, whose layers (hall number, shadow, framed work with its measurements, text) slide at different depths.
-  A plate opens the product sheet with original and print options and the order request form.
+- **Main page (`index.html`).** No WebGL. The hero is a wall elevation: all works hang at one true scale
+  (pixels per centimetre) and scrolling trucks the camera along the wall, with the lettering, the works and a
+  bench moving at different depths. Nothing uses `perspective`, so it is an orthographic projection. Below it
+  the collection is a wall of plates grouped by series, each work at the same relative scale with its
+  measurements, a museum caption and original/print prices; a thumbnail strip jumps between them. A plate opens
+  the product sheet (zoom into the paint, previous/next, share link via `?work=<id>`), with original and print
+  options and the order request form. A commission section takes a request for a painting on the visitor's own
+  subject, and the painter section carries the exploded "layers of a painting" figure. Phones get a bottom tab bar.
 - **3D museum (`museum.html`).** The earlier three.js version: ticket booth, doors, four rooms. Kept as an
   experiment and linked from the footer on desktop only; it did not hold up on phones.
 - **Ordering.** No payment is taken. The form builds an order request with a code. It is handed to WhatsApp or
