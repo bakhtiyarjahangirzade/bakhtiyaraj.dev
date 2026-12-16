@@ -273,8 +273,9 @@ def kitchen():
     model('dining_table', (0, -1.05, 0), scale=0.80)
     model('dining_chair_02', (-0.52, -1.75, 0), rot=math.pi + 0.12)
     model('dining_chair_02', (0.55, -1.72, 0), rot=math.pi - 0.2)
-    model('dining_chair_02', (-1.15, -1.0, 0), rot=-math.pi / 2)
-    model('dining_chair_02', (1.15, -1.02, 0), rot=math.pi / 2 + 0.1)
+    # the chair model faces -Y: the two at the ends are turned to face the table
+    model('dining_chair_02', (-1.08, -1.0, 0), rot=math.pi / 2)
+    model('dining_chair_02', (1.08, -1.02, 0), rot=-math.pi / 2 - 0.1)
     model('brass_pot_01', (0.35, -0.95, 0.705), scale=0.8)
     model('wooden_cutting_board', (-0.35, -1.1, 0.705), rot=0.4)
     for i, (x, y) in enumerate(((-0.42, -1.08), (-0.3, -1.14), (-0.2, -0.98))):
@@ -327,6 +328,10 @@ else: light_night()
 # ---------- camera ----------
 bpy.ops.object.camera_add(location=(0, CAM_Y, CAM_Z), rotation=(math.radians(90), 0, 0))
 cam = bpy.context.object; scene.camera = cam
+if os.environ.get('TOPCAM'):      # a look from above, to check how the furniture stands
+    cam.location = (0, -4.2, 4.6); cam.rotation_euler = (math.radians(42), 0, 0)
+    for n in ('ceiling',):
+        if n in bpy.data.objects: bpy.data.objects[n].hide_render = True
 cam.data.lens = LENS; cam.data.sensor_width = 36; cam.data.sensor_fit = 'HORIZONTAL'; cam.data.clip_end = 60
 
 card_mat = flat_mat('card', (0.85, 0.85, 0.85), 0.75)
