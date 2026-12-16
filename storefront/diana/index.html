@@ -4,108 +4,98 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diana Mammadova: paintings</title>
-<meta name="description" content="Original oil paintings and prints by Diana Mammadova. Browse the collection and send an order request.">
-<meta name="theme-color" content="#ece8df">
+<meta name="description" content="Original oil paintings and prints by Diana Mammadova. Browse the collection, see a work on a wall, and send an order request.">
+<meta name="theme-color" content="#fbfaf7">
 <meta property="og:title" content="Diana Mammadova: paintings">
 <meta property="og:description" content="Original oil paintings and prints. Browse the collection and send an order request.">
 <link rel="icon" href="/diana/favicon.svg" type="image/svg+xml">
 </head>
-<body class="light">
+<body class="at">
 <a class="skip" href="#works" data-i18n="skip">Skip to content</a>
 
-<div id="site">
-<header class="bar is-solid" id="bar">
-  <a class="bar__mark" href="#top" lang="en">Diana Mammadova</a>
-  <nav class="bar__nav" aria-label="Diana Mammadova">
+<header class="nav" id="nav">
+  <a class="nav__mark" href="#top" lang="en">Diana Mammadova</a>
+  <nav class="nav__links" aria-label="Diana Mammadova">
     <a href="#works" data-i18n="nav.works">Works</a>
     <a href="#commission" data-i18n="nav.commission">Commission</a>
     <a href="#artist" data-i18n="nav.artist">Artist</a>
     <a href="#order" data-i18n="nav.order">Ordering</a>
   </nav>
-  <div class="lang" role="group" data-i18n-attr="aria-label:nav.lang">
-    <button type="button" class="lang__key" data-lang="az" lang="az">AZ</button>
-    <button type="button" class="lang__key" data-lang="tr" lang="tr">TR</button>
-    <button type="button" class="lang__key" data-lang="en" lang="en">EN</button>
+  <div class="nav__lang" role="group" aria-label="Language" data-i18n-attr="aria-label:nav.lang">
+    <button type="button" data-lang="az" lang="az" aria-pressed="false">AZ</button>
+    <button type="button" data-lang="tr" lang="tr" aria-pressed="false">TR</button>
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
   </div>
+  <button class="nav__menu" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" data-i18n="nav.menu">Menu</button>
 </header>
+<nav class="menu" id="menu" aria-label="Diana Mammadova" hidden>
+  <a href="#works" data-i18n="nav.works">Works</a>
+  <a href="#commission" data-i18n="nav.commission">Commission</a>
+  <a href="#artist" data-i18n="nav.artist">Artist</a>
+  <a href="#order" data-i18n="nav.order">Ordering</a>
+</nav>
 
 <main id="top">
-  <!-- The hero is an elevation of the gallery wall: every work hung at the same scale. Scrolling walks the
-       camera along it, and the lettering, the works and the bench slide at different depths. -->
-  <section class="hw" id="hero" aria-labelledby="hero-name">
-    <div class="hw__stage" id="stage">
-      <div class="hw__wall" id="wall">
-        <p class="hw__letters" aria-hidden="true" lang="en">Diana Mammadova</p>
-        <ul class="hw__row" id="hero-row"></ul>
-        <div class="hw__bench" aria-hidden="true"><i></i><i></i></div>
-        <div class="hw__floor" aria-hidden="true"></div>
-      </div>
-      <div class="hw__band">
-        <div class="hw__lead">
-          <h1 class="hw__name" id="hero-name" lang="en">Diana Mammadova</h1>
-          <p class="hw__prop" data-i18n="hero.prop">Original oil paintings and their prints</p>
-        </div>
-        <dl class="hw__from">
-          <div><dt data-i18n="hero.orig">Originals</dt><dd id="from-original"></dd></div>
-          <div><dt data-i18n="hero.prints">Prints</dt><dd id="from-print"></dd></div>
-        </dl>
-        <div class="hw__cta">
-          <a class="btn btn--key btn--big" href="#works" data-i18n="hero.browse">Browse the works</a>
-          <a class="btn btn--big" href="#commission" data-i18n="hero.commission">Commission a painting</a>
-        </div>
-        <p class="hw__hint" data-i18n="hero.walk">Scroll to walk along the wall</p>
-      </div>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__text">
+      <h1 id="hero-title" data-i18n="a.h1">Geese in costume, courts from above, the coast</h1>
+      <p class="hero__sub" id="hero-sub">Oil originals and prints</p>
+      <p class="hero__cta">
+        <a class="pill" href="#works" data-i18n="a.see">See the works</a>
+        <a class="more" href="#commission" data-i18n="hero.commission">Commission a painting</a>
+      </p>
+    </div>
+    <div class="run" id="run">
+      <div class="run__row" id="run-row"></div>
+      <span class="run__skirt" aria-hidden="true"></span>
+      <button class="run__toggle" type="button" id="run-toggle" aria-pressed="false" aria-label="Pause" data-i18n-attr="aria-label:a.pause"></button>
     </div>
   </section>
 
-  <section class="wall" id="works" aria-labelledby="works-title">
-    <div class="wall__head">
-      <div>
-        <h2 class="title" id="works-title" data-i18n="works.title">The collection</h2>
-        <p class="wall__lead"><span data-i18n="works.lead">Every original is one of one. Most are also available as prints.</span> <span data-i18n="works.scale">All works are shown at the same scale.</span> <span id="works-count" aria-live="polite"></span></p>
+  <section class="sec" id="works" aria-labelledby="works-title">
+    <div class="sec__head">
+      <h2 id="works-title" data-i18n="works.title">The collection</h2>
+      <p data-i18n="works.lead">Every original is one of one. Most are also available as prints.</p>
+    </div>
+    <div class="sec__body">
+      <div class="seg" id="filter" role="group" aria-labelledby="works-title"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section class="sec sec--alt" id="commission" aria-labelledby="com-title">
+    <div class="split">
+      <div class="sec__head">
+        <h2 id="com-title" data-i18n="c.title">Commission a painting</h2>
+        <p data-i18n="c.lead">Describe your subject and the size you have in mind. Diana replies herself. No payment is taken here.</p>
       </div>
-      <div class="chips" role="group" data-i18n-attr="aria-label:p.series" id="chips"></div>
+      <div class="card" id="commission-form"></div>
     </div>
-    <nav class="strip" id="strip" data-i18n-attr="aria-label:works.index"></nav>
-    <ol class="plates" id="plates"></ol>
   </section>
 
-  <section class="com dark" id="commission" aria-labelledby="com-title">
-    <div class="com__copy">
-      <h2 class="title" id="com-title" data-i18n="c.title">Commission a painting</h2>
-      <p class="com__lead" data-i18n="c.lead">Describe your subject and the size you have in mind. Diana replies herself. No payment is taken here.</p>
-    </div>
-    <div class="com__form" id="commission-form"></div>
-  </section>
-
-  <section class="artist" id="artist" aria-labelledby="artist-title">
-    <div class="artist__text">
-      <h2 class="title" id="artist-title" data-i18n="artist.title">The painter</h2>
-      <p class="artist__lede" data-i18n="artist.lede">She gives a goose the composure of a duke, and looks at a playing field from where a bird would</p>
-      <div class="artist__body">
+  <section class="sec" id="artist" aria-labelledby="artist-title">
+    <div class="split">
+      <div class="sec__head">
+        <h2 id="artist-title" data-i18n="artist.title">The painter</h2>
+        <p data-i18n="artist.lede">She gives a goose the composure of a duke, and looks at a playing field from where a bird would</p>
+      </div>
+      <div class="prose">
         <p data-i18n="artist.p1">Diana Mammadova lays paint with a palette knife more often than a brush. It sits thick, light travels across it, and the picture changes with the hour.</p>
         <p data-i18n="artist.p2">She returns to three subjects: portraits of well-dressed, serious geese; golf, tennis and running tracks seen from above; and the coast at its quiet noon.</p>
+        <dl class="facts">
+          <div><dt data-i18n="artist.f1k">Technique</dt><dd data-i18n="artist.f1v">Oil on canvas, impasto</dd></div>
+          <div><dt data-i18n="artist.f2k">Series</dt><dd data-i18n="artist.f2v">Geese, From above, Coast</dd></div>
+          <div><dt data-i18n="artist.f3k">Commissions</dt><dd data-i18n="artist.f3v">You can commission a painting on your own subject</dd></div>
+        </dl>
       </div>
-      <dl class="artist__facts">
-        <div><dt data-i18n="artist.f1k">Technique</dt><dd data-i18n="artist.f1v">Oil on canvas, impasto</dd></div>
-        <div><dt data-i18n="artist.f2k">Series</dt><dd data-i18n="artist.f2v">Geese, From above, Coast</dd></div>
-        <div><dt data-i18n="artist.f3k">Commissions</dt><dd data-i18n="artist.f3v">You can commission a painting on your own subject</dd></div>
-      </dl>
     </div>
-    <figure class="anatomy" id="anatomy">
-      <div class="ex" id="ex" aria-hidden="true">
-        <div class="ex__layer ex__shadow"></div>
-        <div class="ex__layer ex__stretcher"><b data-i18n="x.stretcher">Stretcher</b></div>
-        <div class="ex__layer ex__canvas"><img src="./src/works/bunker-morning.webp" alt="" loading="lazy" width="742" height="1000"><b data-i18n="x.canvas">Oil on canvas</b></div>
-        <div class="ex__layer ex__frame"><b data-i18n="x.frame">Frame</b></div>
-      </div>
-      <figcaption data-i18n="x.anatomy">The layers of a painting</figcaption>
-    </figure>
   </section>
 
-  <section class="how" id="order" aria-labelledby="how-title">
-    <h2 class="title" id="how-title" data-i18n="how.title">How ordering works</h2>
-    <ol class="how__steps">
+  <section class="sec sec--alt" id="order" aria-labelledby="how-title">
+    <div class="sec__head">
+      <h2 id="how-title" data-i18n="how.title">How ordering works</h2>
+    </div>
+    <ol class="steps3">
       <li><h3 data-i18n="how.1t">Choose the piece</h3><p data-i18n="how.1d">The original, or a print. Prints can come framed.</p></li>
       <li><h3 data-i18n="how.2t">Send the request</h3><p data-i18n="how.2d">A name and one way to reach you is enough. No payment is taken here.</p></li>
       <li><h3 data-i18n="how.3t">Diana writes back</h3><p data-i18n="how.3d">She confirms availability, delivery and payment with you directly.</p></li>
@@ -113,37 +103,36 @@
   </section>
 </main>
 
-<footer class="foot dark">
-  <p class="foot__mark" aria-hidden="true" lang="en">Diana Mammadova</p>
-  <div class="foot__row">
-    <p data-i18n="foot.rights">All works © Diana Mammadova</p>
-    <ul class="foot__links" id="foot-links"></ul>
+<footer class="foot">
+  <p class="foot__mark" lang="en">Diana Mammadova</p>
+  <ul class="foot__links" id="foot-links"></ul>
+  <p class="foot__row">
+    <span data-i18n="foot.rights">All works © Diana Mammadova</span>
     <a class="foot__museum" href="./museum.html" data-i18n="foot.museum">3D museum (experimental)</a>
     <a href="#top" data-i18n="foot.top">Back to top</a>
-  </div>
+  </p>
   <p class="foot__note" id="foot-note" data-i18n="foot.note" hidden>Preview build: titles, sizes and prices are placeholders.</p>
 </footer>
-</div>
 
-<nav class="tabs" id="tabs" aria-label="Diana Mammadova">
-  <a href="#works" data-i18n="nav.works">Works</a>
-  <a href="#commission" data-i18n="nav.commission">Commission</a>
-  <a href="#artist" data-i18n="nav.artist">Artist</a>
-  <a href="#order" data-i18n="nav.order">Ordering</a>
-</nav>
-
-<dialog class="sheet" id="sheet" aria-labelledby="panel-title">
-  <div class="sheet__art">
-    <div class="sheet__frame" id="sheet-frame"></div>
-    <div class="sheet__tools">
-      <button type="button" class="knob" id="sheet-prev" data-i18n-attr="aria-label:p.prev;title:p.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
-      <button type="button" class="knob" id="sheet-zoom" aria-pressed="false" data-i18n-attr="aria-label:s.zoom;title:s.zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/></svg></button>
-      <button type="button" class="knob" id="sheet-share" data-i18n-attr="aria-label:s.share;title:s.share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/></svg></button>
-      <button type="button" class="knob" id="sheet-next" data-i18n-attr="aria-label:p.next;title:p.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet__stage" id="stage">
+    <div class="cam" id="cam">
+      <img class="room" id="room-day" alt="" decoding="async">
+      <img class="room room--night" id="room-night" alt="" decoding="async">
+      <div class="cnv" id="cnv">
+        <img class="cnv__img" id="cnv-img" alt="">
+        <img class="cnv__lm" id="lm-day" alt="" aria-hidden="true">
+        <img class="cnv__lm cnv__lm--night" id="lm-night" alt="" aria-hidden="true">
+      </div>
     </div>
-    <p class="sheet__toast" id="sheet-toast" role="status"></p>
+    <p class="sheet__hint" id="stage-hint" aria-hidden="true"></p>
   </div>
+  <button class="round sheet__close" type="button" id="sheet-close" aria-label="Close" data-i18n-attr="aria-label:p.close"></button>
   <div class="sheet__panel" id="sheet-panel"></div>
+</dialog>
+
+<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+  <div class="drawer__in" id="drawer-in"></div>
 </dialog>
 
 <script type="module" src="./src/main.js"></script>

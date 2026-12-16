@@ -73,21 +73,17 @@ by the master volume. The bundled MIT sample is reproducible with
 
 A sales site for the painter Diana Mammadova, built as its own Vite entries in `storefront/diana/`.
 
-- **Main page (`index.html`).** No WebGL. The hero is a wall elevation: all works hang at one true scale
-  (pixels per centimetre) and scrolling trucks the camera along the wall, with the lettering, the works and a
-  bench moving at different depths. Nothing uses `perspective`, so it is an orthographic projection. Below it
-  the collection is a wall of plates grouped by series, each work at the same relative scale with its
-  measurements, a museum caption and original/print prices; a thumbnail strip jumps between them. A plate opens
-  the product sheet (zoom into the paint, previous/next, share link via `?work=<id>`), with original and print
-  options and the order request form. A commission section takes a request for a painting on the visitor's own
-  subject, and the painter section carries the exploded "layers of a painting" figure. Phones get a bottom tab bar.
+- **Main page (`index.html`).** No WebGL. The hero is a wall of the works at one true scale that runs by itself;
+  a tap stops it, another starts it, and it can be dragged by hand. The collection is two columns (more on wide
+  screens) with the pictures at their own proportions. A work opens the product view: one camera move with
+  three stops, room, wall and paint, in a choice of four rooms by day or by night. The rooms are stills
+  rendered offline (see `tools/rooms/`); the painting is hung on them in CSS at its true size and takes the
+  room's light from a second render that is multiplied over it. Ordering is a request in steps (option,
+  contact, request); there is also a commission request form. Styles live in `src/styles/atelier.css`.
 - **3D museum (`museum.html`).** The earlier three.js version: ticket booth, doors, four rooms. Kept as an
   experiment and linked from the footer on desktop only; it did not hold up on phones.
-- **Design options (`lab.html`).** A temporary decision page: six elements (hero, work card, product preview,
-  phone navigation, ordering, colour and type) in three directions each, plus the proposed site map. It carries
-  its own stylesheet (`src/styles/lab.css`) with a quieter direction than the shop: one warm neutral ramp, one
-  clay accent, Newsreader headlines, and the paintings shown as unframed canvases. Turkish only, not linked
-  from the shop; remove it once the choices are merged.
+- **Menu options (`lab.html`).** A temporary decision page with three proposals for the phone menu and the
+  proposed site map. Turkish only, not linked from the shop; remove it once the menu is chosen.
 - **Ordering.** No payment is taken. The form builds an order request with a code. It is handed to WhatsApp or
   email once `config.contact` in `storefront/diana/src/data.js` is filled in; until then the visitor copies the text.
 - **Content.** Works, sizes, prices and print editions live in `src/data.js`, all copy (Azerbaijani, Turkish,

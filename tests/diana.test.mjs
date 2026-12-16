@@ -50,7 +50,7 @@ test('the page stays inside the site content security policy', () => {
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/, `${page}: inline script`);
     assert.doesNotMatch(html, /\s(?:src|href)="https?:/, `${page}: external resource`);
   }
-  for (const file of ['src/styles/site.css', 'src/styles/plate.css', 'src/styles/museum.css', 'src/styles/lab.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
+  for (const file of ['src/styles/site.css', 'src/styles/atelier.css', 'src/styles/museum.css', 'src/styles/lab.css']) assert.doesNotMatch(read(file), /url\(['"]?https?:/, `${file}: external url`);
   for (const file of readdirSync(new URL('src/', root), { recursive: true }).filter(f => /\.js$/.test(f))) {
     assert.doesNotMatch(read(`src/${file}`), /\bstyle="|innerHTML|fetch\(['"]https?:/, `${file}: CSP-unsafe pattern`);
   }
@@ -61,6 +61,16 @@ test('the main page does not load the 3D museum', () => {
   assert.doesNotMatch(main, /museum\/|three/, 'main.js must stay free of WebGL code');
   assert.match(read('index.html'), /src="\.\/src\/main\.js"/);
   assert.match(read('museum.html'), /src="\.\/src\/museum-main\.js"/);
+});
+
+test('every room has a day and a night still, their light passes and a thumbnail', () => {
+  const files = readdirSync(new URL('src/rooms/', root));
+  const ids = [...read('src/rooms.js').matchAll(/room\('([a-z]+)'/g)].map(m => m[1]);
+  assert.equal(ids.length, 4);
+  for (const id of ids) {
+    for (const part of ['day', 'night', 'day_card', 'night_card', 'thumb']) assert.ok(files.includes(`${id}_${part}.webp`), `${id}_${part}.webp`);
+    assert.ok(rawStrings[`r.${id}`], `r.${id}`);
+  }
 });
 
 test('museum textures and fonts referenced in code are bundled', () => {

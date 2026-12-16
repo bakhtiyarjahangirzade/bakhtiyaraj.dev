@@ -33,3 +33,15 @@ Licences sit beside the files.
 
 ## Code
 three.js (MIT) is bundled by Vite. Sounds are synthesised with Web Audio; there are no audio files.
+
+## Room stills
+
+The four rooms of the product view (`src/rooms/*.webp`) were rendered for this site with Blender 5.3 (Cycles);
+the scenes are built by `tools/rooms/build.py`. Furniture, plants and props are Poly Haven models and the
+surfaces are Poly Haven texture sets, all CC0: `sofa_02`, `side_table_01`, `coffee_table_round_01`,
+`modern_wooden_cabinet`, `dining_table`, `dining_chair_02`, `ClassicNightstand_01`, `throw_pillows_01`,
+`potted_plant_01`, `potted_plant_02`, `ceramic_vase_01`, `ceramic_vase_03`, `ceramic_vase_04`,
+`book_encyclopedia_set_01`, `brass_pot_01`, `wooden_cutting_board`, `lemon`, `wicker_basket_01`; textures
+`wood_floor`, `herringbone_parquet`, `large_floor_tiles_02`, `oak_wood_planks`, `oak_veneer_01`,
+`white_plaster_02`, `rough_linen`, `waffle_pique_cotton`, `knitted_fleece`. The bed, lamps and pendant are
+modelled in the script.

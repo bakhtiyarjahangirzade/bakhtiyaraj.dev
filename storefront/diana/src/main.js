@@ -1,280 +1,386 @@
-// The layered site: wall-elevation hero, plates, product sheet, order and commission requests. No WebGL.
-import './styles/site.css';
-import './styles/plate.css';
+// Diana Mammadova, the shop page: a wall of works that runs by itself, a two-column collection, a product
+// view that walks from a room to the paint, and an order request in steps. No WebGL: the rooms are
+// pre-rendered stills (see rooms.js) and the painting is hung on them in CSS.
+import './styles/atelier.css';
 import { t, setLang, getLang, detectLang, onLang, workTitle, workText, applyI18n } from './i18n.js';
-import { works, wallWorks, seriesIds, seriesOrder, config, money, workById, lowestPrint } from './data.js';
-import { createPanel, h } from './panel.js';
+import { wallWorks, seriesIds, config, money, optionsFor, priceOf, lowestPrint } from './data.js';
 import { saveOrder, orderCode, lastContact } from './visitor.js';
+import { ROOMS, CARD } from './rooms.js';
 
 const $ = sel => document.querySelector(sel);
-const state = { series: 'all' };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const ease = x => x * x * (3 - 2 * x);
 
-// Language
+// DOM nodes only, styles through CSSOM: the site's CSP allows nothing else.
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+const sizeOf = w => `${w.cm[0]} × ${w.cm[1]} ${t('p.cm')}`;
+const metaOf = w => `${w.year}, ${t('p.mediumv')}, ${sizeOf(w)}`;
+
+// ---- Language ----
 for (const btn of document.querySelectorAll('[data-lang]')) btn.addEventListener('click', () => setLang(btn.dataset.lang));
 const markLang = () => {
   for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === getLang()));
 };
 
-const frameOf = (w, attrs = {}) => h('span', { class: `frame frame--${w.frame}` }, h('img', { src: w.src, alt: '', decoding: 'async', ...attrs }));
-const sized = (el, w) => { el.style.setProperty('--cmw', String(w.cm[0])); el.style.setProperty('--cmh', String(w.cm[1])); return el; };
-const captionOf = w => `${w.year}. ${t('p.mediumv')}, ${w.cm[0]} × ${w.cm[1]} ${t('p.cm')}`;
-
-// ---- Hero: the wall. Scrolling walks the camera along it. ----
-const hero = $('#hero'), stage = $('#stage'), wall = $('#wall'), heroRow = $('#hero-row');
-function renderHero() {
-  heroRow.replaceChildren(...wallWorks.map(w => h('li', { class: 'hw__item' },
-    sized(h('button', { type: 'button', class: 'hw__work', 'aria-label': t('works.open', { title: workTitle(w) }), onclick: () => openSheet(w), onfocus: ev => revealInHero(ev.currentTarget) },
-      frameOf(w)), w),
-    h('span', { class: 'hw__label' }, h('i', { text: workTitle(w) }), h('span', { text: money(w.original) })))));
-  $('#from-original').textContent = t('works.from', { price: money(Math.min(...works.map(w => w.original))) });
-  $('#from-print').textContent = t('works.from', { price: money(Math.min(...works.map(lowestPrint).filter(Boolean))) });
-  measureHero();
+// ---- Menu (phones). A plain sheet for now; the final form is still being chosen. ----
+const menuBtn = $('#menu-btn'), menu = $('#menu');
+function setMenu(open) {
+  menu.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.textContent = t(open ? 'p.close' : 'nav.menu');
 }
-let travel = 0;
-function measureHero() {
-  travel = calm ? 0 : Math.max(0, heroRow.scrollWidth - wall.clientWidth);
-  hero.style.setProperty('--travel', `${travel}px`);
-  schedule();
-}
-// A work reached with the keyboard may be off screen: move the page so the camera stands in front of it.
-function revealInHero(btn) {
-  // only for keyboard focus: moving the page under a finger or a mouse would swallow the click
-  if (calm || !travel || !btn.matches(':focus-visible')) return;
-  const centre = btn.offsetParent.offsetLeft + btn.offsetWidth / 2 - wall.clientWidth / 2;
-  const p = clamp(centre / travel, 0, 1);
-  scrollTo({ top: hero.offsetTop + p * (hero.offsetHeight - innerHeight), behavior: 'smooth' });
-}
+menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+menu.addEventListener('click', ev => { if (ev.target.closest('a')) setMenu(false); });
 
-// ---- The wall of plates ----
-const platesEl = $('#plates'), strip = $('#strip');
-const seen = new Set();
-const watcher = new IntersectionObserver(entries => {
-  for (const e of entries) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
-  schedule();
-}, { rootMargin: '25% 0px' });
-const current = () => wallWorks.filter(w => state.series === 'all' || w.series === state.series);
-
-function renderChips() {
-  $('#chips').replaceChildren(...seriesIds.map(id => h('button', {
-    type: 'button', class: 'chip', 'aria-pressed': String(state.series === id), text: t('series.' + id),
-    onclick: () => { state.series = id; renderChips(); renderPlates(); }
-  })));
-}
-
-function priceRows(w) {
-  const print = lowestPrint(w);
-  return h('dl', { class: 'plate__prices' },
-    h('div', { class: w.sold ? 'is-sold' : null }, h('dt', { text: t('pl.original') }), h('dd', { text: w.sold ? t('pl.sold') : money(w.original) })),
-    print && h('div', null, h('dt', { text: t('pl.print') }), h('dd', { text: t('works.from', { price: money(print) }) })));
-}
-
-function renderPlates() {
-  const list = current();
-  $('#works-count').textContent = t('works.count', { n: String(list.length) });
-  watcher.disconnect(); seen.clear();
-  const nodes = [];
-  let n = 0;
-  for (const series of seriesOrder) {
-    const group = list.filter(w => w.series === series);
-    if (!group.length) continue;
-    nodes.push(h('li', { class: 'series' },
-      h('h3', { class: 'series__name', text: t('series.' + series) }),
-      h('p', { class: 'series__text', text: t(`series.${series}.d`) })));
-    for (const w of group) {
-      const open = () => openSheet(w);
-      const li = h('li', { class: `plate${n % 2 ? ' is-flip' : ''}`, id: `work-${w.id}` },
-        h('span', { class: 'plate__ghost', 'aria-hidden': 'true', text: String(++n).padStart(2, '0') }),
-        sized(h('button', { type: 'button', class: 'plate__hang', 'aria-label': t('works.open', { title: workTitle(w) }), onclick: open },
-          h('span', { class: 'plate__shadow' }),
-          frameOf(w, { loading: 'lazy' }),
-          h('span', { class: 'plate__dim plate__dim--w', text: t('plate.w', { n: String(w.cm[0]) }) }),
-          h('span', { class: 'plate__dim plate__dim--h', text: t('plate.h', { n: String(w.cm[1]) }) })), w),
-        h('div', { class: 'plate__info' },
-          h('h4', { class: 'plate__title', text: workTitle(w) }),
-          h('p', { class: 'plate__caption', text: captionOf(w) }),
-          h('p', { class: 'plate__text', text: workText(w) }),
-          priceRows(w),
-          h('button', { type: 'button', class: 'btn btn--key', text: t('plate.cta'), onclick: open })));
-      li.dataset.id = w.id;
-      watcher.observe(li);
-      nodes.push(li);
-    }
-  }
-  platesEl.replaceChildren(...nodes);
-  strip.replaceChildren(...list.map(w => h('a', { href: `#work-${w.id}`, 'aria-label': workTitle(w), title: workTitle(w), 'data-id': w.id }, h('img', { src: w.src, alt: '', loading: 'lazy' }))));
-  schedule();
-}
-
-// ---- Depth. One number per layer group, read by its layers in CSS. ----
-const anatomy = $('#anatomy');
-let queued = false, lit = '';
-function measure() {
-  queued = false;
-  const vh = innerHeight;
-  if (calm) return;
-  const r = hero.getBoundingClientRect();
-  const span = r.height - vh;
-  if (r.bottom > 0) stage.style.setProperty('--p', (span > 0 ? clamp(-r.top / span, 0, 1) : 0).toFixed(4));
-  let near = '', best = Infinity;
-  for (const el of seen) {
-    const b = el.getBoundingClientRect();
-    const d = (b.top + b.height / 2 - vh / 2) / vh;
-    el.style.setProperty('--d', clamp(d, -1.3, 1.3).toFixed(4));
-    if (Math.abs(d) < best) { best = Math.abs(d); near = el.dataset.id; }
-  }
-  if (near !== lit) {
-    lit = near;
-    for (const a of strip.children) {
-      const on = a.dataset.id === near;
-      a.setAttribute('aria-current', String(on));
-      if (on) strip.scrollTo({ left: a.offsetLeft - strip.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
-    }
-  }
-  // the layers of the painting close as the figure reaches the middle of the screen
-  const a = anatomy.getBoundingClientRect();
-  if (a.bottom > 0 && a.top < vh) anatomy.style.setProperty('--p', ease(clamp((vh * 0.92 - a.top) / (vh * 0.62), 0, 1)).toFixed(4));
-}
-function schedule() { if (!queued) { queued = true; requestAnimationFrame(measure); } }
-addEventListener('scroll', schedule, { passive: true });
-addEventListener('resize', () => { measureHero(); schedule(); });
-document.fonts?.ready.then(measureHero);
-
-// A mouse leans the layers and slides the shadows. Touch screens get the scroll movement only.
-if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  let tx = 0, ty = 0, x = 0, y = 0, running = false;
-  const root = document.documentElement;
-  const step = () => {
-    x += (tx - x) * 0.12; y += (ty - y) * 0.12;
-    anatomy.style.setProperty('--px', x.toFixed(4)); anatomy.style.setProperty('--py', y.toFixed(4));
-    for (const el of seen) el.style.setProperty('--px', x.toFixed(4));
-    if (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) requestAnimationFrame(step); else running = false;
+// ---- Hero: the wall runs by itself. Tap it to stop, tap again to go on; drag to move it by hand. ----
+const run = $('#run'), runRow = $('#run-row'), runToggle = $('#run-toggle');
+const runner = { x: 0, w: 0, paused: calm, onScreen: true, last: 0, dragging: false, moved: 0, lastX: 0 };
+function renderRun() {
+  const item = (w, copy) => {
+    const pic = h('span', { class: 'cv' }, h('img', { src: w.src, alt: copy ? '' : workTitle(w), decoding: 'async', draggable: 'false' }));
+    pic.style.setProperty('--cmw', String(w.cm[0])); pic.style.setProperty('--cmh', String(w.cm[1]));
+    return h('figure', { class: 'run__item', 'aria-hidden': copy ? 'true' : null }, pic,
+      h('figcaption', null, h('button', { type: 'button', class: 'run__open', tabindex: copy ? '-1' : null, onclick: ev => { ev.stopPropagation(); if (runner.moved < 6) openSheet(w); } },
+        h('b', { text: workTitle(w) }), h('span', { text: w.sold ? t('pl.sold') : money(w.original) }))));
   };
-  addEventListener('pointermove', ev => {
-    tx = (ev.clientX / root.clientWidth) * 2 - 1; ty = (ev.clientY / root.clientHeight) * 2 - 1;
-    if (!running) { running = true; requestAnimationFrame(step); }
-  }, { passive: true });
+  // the row is laid twice so the end runs into the beginning
+  runRow.replaceChildren(...wallWorks.map(w => item(w, false)), ...wallWorks.map(w => item(w, true)));
+  measureRun();
 }
+function measureRun() { runner.w = runRow.scrollWidth / 2; }
+function setPaused(p) {
+  runner.paused = p;
+  run.classList.toggle('is-paused', p);
+  runToggle.setAttribute('aria-pressed', String(p));
+  runToggle.setAttribute('aria-label', t(p ? 'a.play' : 'a.pause'));
+}
+function runFrame(now) {
+  const dt = Math.min(64, now - (runner.last || now)); runner.last = now;
+  if (!runner.paused && !runner.dragging && runner.onScreen && runner.w) runner.x -= Math.max(28, innerWidth * 0.03) * dt / 1000;
+  if (runner.w) { if (runner.x <= -runner.w) runner.x += runner.w; if (runner.x > 0) runner.x -= runner.w; }
+  runRow.style.transform = `translate3d(${runner.x.toFixed(1)}px,0,0)`;
+  requestAnimationFrame(runFrame);
+}
+run.addEventListener('pointerdown', ev => { runner.dragging = true; runner.moved = 0; runner.lastX = ev.clientX; });
+run.addEventListener('pointermove', ev => {
+  if (!runner.dragging) return;
+  const dx = ev.clientX - runner.lastX; runner.lastX = ev.clientX;
+  runner.moved += Math.abs(dx); runner.x += dx;
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) run.addEventListener(type, () => { runner.dragging = false; });
+run.addEventListener('click', () => { if (runner.moved < 6) setPaused(!runner.paused); });
+new IntersectionObserver(entries => { runner.onScreen = entries[0].isIntersecting; }).observe(run);
 
-// ---- Product sheet: details, zoom into the paint, previous and next, share ----
-const sheet = $('#sheet'), frame = $('#sheet-frame'), zoomBtn = $('#sheet-zoom'), toast = $('#sheet-toast');
-const sheetImg = h('img', { alt: '' });
-frame.append(sheetImg);
-let opener = null, shown = null, zoomed = false, toastTimer = 0;
-const sheetPanel = createPanel($('#sheet-panel'), { onClose: () => sheet.close() });
+// ---- Collection: two columns (more on wide screens), pictures at their own proportions ----
+const state = { series: 'all' };
+const filter = $('#filter'), grid = $('#grid');
+const columns = () => (matchMedia('(min-width: 1100px)').matches ? 4 : matchMedia('(min-width: 700px)').matches ? 3 : 2);
+let shownColumns = 0;
+function renderFilter() {
+  filter.replaceChildren(...seriesIds.map(id => h('button', { type: 'button', 'aria-pressed': String(state.series === id), text: t(`series.${id}`),
+    onclick: () => { state.series = id; renderFilter(); renderGrid(); } })));
+}
+function renderGrid() {
+  const list = wallWorks.filter(w => state.series === 'all' || w.series === state.series);
+  shownColumns = columns();
+  const cols = Array.from({ length: Math.min(shownColumns, Math.max(2, list.length)) }, () => ({ el: h('div', { class: 'grid__col' }), tall: 0 }));
+  for (const w of list) {
+    const col = cols.reduce((a, b) => (b.tall < a.tall ? b : a));
+    const pic = h('img', { src: w.src, alt: '', loading: 'lazy', decoding: 'async' });
+    pic.style.aspectRatio = String(w.ratio);
+    col.el.append(h('button', { type: 'button', class: 'work', 'aria-label': t('works.open', { title: workTitle(w) }), onclick: () => openSheet(w) },
+      pic,
+      h('span', { class: 'work__row' }, h('b', { text: workTitle(w) }), w.sold ? h('span', { class: 'sold', text: t('pl.sold') }) : h('span', { text: money(w.original) })),
+      h('span', { class: 'work__meta', text: sizeOf(w) })));
+    col.tall += 1 / w.ratio + 0.3;
+  }
+  grid.replaceChildren(...cols.map(c => c.el));
+}
+// neighbouring columns drift a little against each other as the page scrolls
+let gridTick = false;
+function gridDrift() {
+  gridTick = false;
+  const r = grid.getBoundingClientRect();
+  grid.style.setProperty('--d', clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1, 1).toFixed(3));
+}
+if (!calm) addEventListener('scroll', () => { if (!gridTick) { gridTick = true; requestAnimationFrame(gridDrift); } }, { passive: true });
 
-function setZoom(on, ev) {
-  zoomed = on;
-  frame.classList.toggle('is-zoom', on);
-  zoomBtn.setAttribute('aria-pressed', String(on));
-  if (on) aimZoom(ev);
-}
-function aimZoom(ev) {
-  const r = frame.getBoundingClientRect();
-  const x = ev && ev.clientX ? clamp((ev.clientX - r.left) / r.width, 0, 1) : 0.5;
-  const y = ev && ev.clientY ? clamp((ev.clientY - r.top) / r.height, 0, 1) : 0.4;
-  sheetImg.style.transformOrigin = `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`;
-}
-frame.addEventListener('click', ev => setZoom(!zoomed, ev));
-frame.addEventListener('pointermove', ev => { if (zoomed) aimZoom(ev); });
-zoomBtn.addEventListener('click', () => setZoom(!zoomed));
+// ---- Product view: one camera move from the room to the paint ----
+const sheet = $('#sheet'), stage = $('#stage'), cam = $('#cam'), cnv = $('#cnv'), cnvImg = $('#cnv-img');
+const roomDay = $('#room-day'), roomNight = $('#room-night'), lmDay = $('#lm-day'), lmNight = $('#lm-night');
+const hint = $('#stage-hint'), panel = $('#sheet-panel');
+const view = { work: null, room: 0, time: 'day', z: 0, panX: 0, panY: 0, drag: false, moved: 0, px: 0, py: 0 };
+let opener = null, toastTimer = 0;
+const px = n => `${n.toFixed(1)}px`;
 
-function openSheet(work) {
-  if (!sheet.open) opener = document.activeElement;
-  shown = work;
-  setZoom(false);
-  sheetImg.src = work.src;
-  sheetImg.alt = workTitle(work);
-  sheetPanel.show(work);
-  const list = current().includes(work) ? current() : wallWorks;
-  const i = list.indexOf(work);
-  $('#sheet-prev').disabled = i <= 0;
-  $('#sheet-next').disabled = i >= list.length - 1;
-  history.replaceState(null, '', `?work=${work.id}`);
-  if (!sheet.open) sheet.showModal();
-  sheetPanel.focus();
+function loadRoom() {
+  const r = ROOMS[view.room];
+  roomDay.src = r.day; roomNight.src = r.night; lmDay.src = r.lmDay; lmNight.src = r.lmNight;
 }
-function stepSheet(dir) {
-  const list = current().includes(shown) ? current() : wallWorks;
-  const next = list[list.indexOf(shown) + dir];
-  if (next) openSheet(next);
+// Places the room still, hangs the canvas at its true size, and moves the camera to the current stop.
+// Everything is laid out at the "wall" stop, where the painting fills the stage, so the picture is drawn at
+// full sharpness there; the room stop is that layout scaled down and the paint stop is it scaled up.
+function layout() {
+  const w = view.work; if (!w) return;
+  const r = ROOMS[view.room], W = stage.clientWidth, H = stage.clientHeight;
+  if (!W || !H) return;
+  const S0 = Math.max(W, H);                                  // at the room stop the square still covers the stage
+  const left0 = (W - S0) / 2, top0 = clamp(0.42 * H - r.cy * S0, H - S0, 0);
+  const fit = Math.min(0.86 * W / (w.cm[0] * r.cm * S0), 0.84 * H / (w.cm[1] * r.cm * S0));
+  const S = S0 * fit, cw = w.cm[0] * r.cm * S, ch = w.cm[1] * r.cm * S;
+  const ox = r.cx * S, oy = r.cy * S;                         // canvas centre, in the still
+  Object.assign(cam.style, { width: px(S), height: px(S), left: px(W / 2 - ox), top: px(H / 2 - oy), transformOrigin: `${px(ox)} ${px(oy)}` });
+  Object.assign(cnv.style, { width: px(cw), height: px(ch), left: px(ox - cw / 2), top: px(oy - ch / 2) });
+  cnv.style.setProperty('--sh', px(cw * 0.012));
+  const lw = CARD.w * r.cm * S, lh = CARD.h * r.cm * S;
+  for (const lm of [lmDay, lmNight]) Object.assign(lm.style, { width: px(lw), height: px(lh), left: px((cw - lw) / 2), top: px((ch - lh) / 2) });
+  let s = 1, dx = 0, dy = 0;
+  if (view.z === 0) { s = 1 / fit; dx = left0 + r.cx * S0 - W / 2; dy = top0 + r.cy * S0 - H / 2; }
+  if (view.z === 2) {
+    s = 2.7;
+    const mx = Math.max(0, (cw * s - W) / 2 + 12), my = Math.max(0, (ch * s - H) / 2 + 12);
+    view.panX = clamp(view.panX, -mx, mx); view.panY = clamp(view.panY, -my, my);
+    dx = view.panX; dy = view.panY;
+  }
+  cam.style.transform = `translate3d(${px(dx)},${px(dy)},0) scale(${s.toFixed(5)})`;
+  sheet.dataset.z = String(view.z);
+  sheet.dataset.time = view.time;
+  hint.textContent = t(view.z === 2 ? 'v.pan' : 'v.hint');
 }
-$('#sheet-prev').addEventListener('click', () => stepSheet(-1));
-$('#sheet-next').addEventListener('click', () => stepSheet(1));
+function setStop(z) {
+  view.z = z; if (z !== 2) { view.panX = 0; view.panY = 0; }
+  layout();
+  for (const b of panel.querySelectorAll('[data-stop]')) b.setAttribute('aria-pressed', String(Number(b.dataset.stop) === z));
+}
+stage.addEventListener('pointerdown', ev => { view.drag = true; view.moved = 0; view.px = ev.clientX; view.py = ev.clientY; if (view.z === 2) stage.setPointerCapture(ev.pointerId); });
+stage.addEventListener('pointermove', ev => {
+  if (!view.drag) return;
+  const dx = ev.clientX - view.px, dy = ev.clientY - view.py; view.px = ev.clientX; view.py = ev.clientY;
+  view.moved += Math.abs(dx) + Math.abs(dy);
+  if (view.z === 2) { view.panX += dx; view.panY += dy; stage.classList.add('is-pan'); layout(); }
+});
+for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { view.drag = false; stage.classList.remove('is-pan'); });
+stage.addEventListener('click', () => { if (view.moved < 8) setStop((view.z + 1) % 3); });
+
+function renderPanel() {
+  const w = view.work; if (!w) return;
+  const stops = ['v.room', 'v.wall', 'v.paint'];
+  const print = lowestPrint(w);
+  const toast = h('span', { class: 'toast', role: 'status' });
+  const share = async () => {
+    const url = location.href, title = `${workTitle(w)}, Diana Mammadova`;
+    try {
+      if (navigator.share) { await navigator.share({ title, url }); return; }
+      await navigator.clipboard.writeText(url);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      const ta = h('textarea'); ta.value = url; sheet.append(ta); ta.select();
+      try { document.execCommand('copy'); } catch { /* nothing else to try */ }
+      ta.remove();
+    }
+    toast.textContent = t('s.linked'); toast.classList.add('is-on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('is-on'), 1800);
+  };
+  panel.replaceChildren(
+    h('div', { class: 'pn' },
+      h('div', { class: 'seg', role: 'group', 'aria-label': t('v.view') }, stops.map((key, i) =>
+        h('button', { type: 'button', 'data-stop': String(i), 'aria-pressed': String(view.z === i), text: t(key), onclick: () => setStop(i) }))),
+      h('p', { class: 'pn__series', text: t(`series.${w.series}`) }),
+      h('h2', { id: 'sheet-title', text: workTitle(w) }),
+      h('p', { class: 'pn__meta', text: metaOf(w) }),
+      h('p', { class: 'pn__text', text: workText(w) }),
+      h('div', { class: 'pn__rooms', role: 'group', 'aria-label': t('v.rooms') }, ROOMS.map((r, i) =>
+        h('button', { type: 'button', class: 'roomb', 'aria-pressed': String(view.room === i),
+          onclick: () => { view.room = i; loadRoom(); if (view.z !== 0) view.z = 0; view.panX = view.panY = 0; layout(); renderPanel(); } },
+          h('img', { src: r.thumb, alt: '', loading: 'lazy' }), h('span', { text: t(`r.${r.id}`) })))),
+      h('div', { class: 'seg seg--two', role: 'group', 'aria-label': t('v.light') }, ['day', 'night'].map(time =>
+        h('button', { type: 'button', 'aria-pressed': String(view.time === time), text: t(`v.${time}`), onclick: () => { view.time = time; layout(); renderPanel(); } }))),
+      h('p', { class: 'pn__note', text: t('v.true') }),
+      h('dl', { class: 'prices' },
+        h('div', null, h('dt', { text: t('pl.original') }), h('dd', { class: w.sold ? 'sold' : null, text: w.sold ? t('pl.sold') : money(w.original) })),
+        print != null && h('div', null, h('dt', { text: t('pl.print') }), h('dd', { text: t('works.from', { price: money(print) }) }))),
+      h('div', { class: 'pn__nav' },
+        h('button', { type: 'button', class: 'more more--back', text: t('p.prev'), onclick: () => step(-1) }),
+        h('button', { type: 'button', class: 'more', text: t('p.next'), onclick: () => step(1) }),
+        h('button', { type: 'button', class: 'more more--plain', text: t('s.share'), onclick: share }), toast)),
+    h('div', { class: 'buy' },
+      h('p', { class: 'buy__price' }, h('span', { text: w.sold && print != null ? t('pl.print') : t('pl.original') }),
+        h('b', { text: w.sold && print != null ? t('works.from', { price: money(print) }) : money(w.original) })),
+      h('button', { type: 'button', class: 'pill', text: t('p.order'), onclick: () => openDrawer(w) })));
+}
+function openSheet(w) {
+  view.work = w; view.z = 0; view.panX = view.panY = 0;
+  cnvImg.src = w.src; cnvImg.alt = workTitle(w);
+  loadRoom(); renderPanel();
+  if (!sheet.open) { opener = document.activeElement; sheet.showModal(); }
+  history.replaceState(null, '', `?work=${w.id}`);
+  layout();
+  panel.scrollTop = 0;
+}
+function step(dir) {
+  const i = wallWorks.indexOf(view.work);
+  openSheet(wallWorks[(i + dir + wallWorks.length) % wallWorks.length]);
+}
+$('#sheet-close').addEventListener('click', () => sheet.close());
 sheet.addEventListener('keydown', ev => {
   if (ev.target.closest('input,textarea')) return;
-  if (ev.key === 'ArrowLeft') stepSheet(-1); else if (ev.key === 'ArrowRight') stepSheet(1);
+  if (ev.key === 'ArrowRight') step(1); else if (ev.key === 'ArrowLeft') step(-1);
 });
 sheet.addEventListener('close', () => {
-  sheetPanel.clear(); setZoom(false); shown = null;
+  view.work = null;
   history.replaceState(null, '', location.pathname);
   opener?.focus?.();
-  // An order sent from the sheet makes its name and contact available to the commission form.
+  // an order sent from here makes its name and contact available to the commission form
   if (!com.done && !Object.keys(com.errors).length && !comHost.contains(document.activeElement)) renderCommission();
 });
-$('#sheet-share').addEventListener('click', async () => {
-  const url = location.href, title = `${workTitle(shown)}, Diana Mammadova`;
-  try {
-    if (navigator.share) { await navigator.share({ title, url }); return; }
-    await navigator.clipboard.writeText(url);
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    const ta = h('textarea'); ta.value = url; sheet.append(ta); ta.select();
-    try { document.execCommand('copy'); } catch { /* nothing else to try */ }
-    ta.remove();
-  }
-  toast.textContent = t('s.linked');
-  toast.classList.add('is-on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-on'), 1800);
-});
+new ResizeObserver(() => layout()).observe(stage);
 
-// ---- Commission request: the same hand-over as an order, without a work attached ----
+// ---- Order request, in steps: option, contact, request ----
+const drawer = $('#drawer'), drawerIn = $('#drawer-in');
+const order = { work: null, step: 1, option: 'original', framed: false, form: null, errors: {}, sent: null };
+const optionLabel = o => `${o.kind === 'original' ? t('p.original') : t('p.print')}, ${o.size} ${t('p.cm')}`;
+const picked = () => optionsFor(order.work).find(o => o.id === order.option) || optionsFor(order.work)[0];
+const framed = () => order.framed && picked().kind === 'print';
+const total = () => money(priceOf(order.work, order.option, framed()));
+
+function field(host, key, label, attrs = {}) {
+  const input = h(attrs.rows ? 'textarea' : 'input', { class: 'field__in', id: `${host.prefix}-${key}`, name: key, ...attrs,
+    'aria-invalid': host.errors[key] ? 'true' : null, 'aria-describedby': host.errors[key] ? `${host.prefix}-${key}-err` : null });
+  input.value = host.form[key];
+  input.addEventListener('input', () => { host.form[key] = input.value; });
+  return h('div', { class: 'field' }, h('label', { for: `${host.prefix}-${key}`, text: label }), input,
+    host.errors[key] && h('p', { class: 'field__err', id: `${host.prefix}-${key}-err`, role: 'alert', text: host.errors[key] }));
+}
+function copyButton(text) {
+  const btn = h('button', { type: 'button', class: 'pill pill--soft', text: t('o.copy') });
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = h('textarea'); ta.value = text; (drawer.open ? drawer : document.body).append(ta); ta.select();
+      try { document.execCommand('copy'); } catch { /* nothing else to try */ }
+      ta.remove();
+    }
+    btn.textContent = t('o.copied');
+  });
+  return btn;
+}
+// The finished request: its code, the message, and the ways to send it.
+function sentBlock(sent, subject) {
+  const { whatsapp, email } = config.contact;
+  return [
+    h('p', { class: 'code', text: sent.code }),
+    h('p', { class: 'lead', text: whatsapp || email ? t('o.donelead') : t('o.donelocal') }),
+    h('pre', { class: 'msg', tabindex: '0', text: sent.text }),
+    h('div', { class: 'row' },
+      whatsapp && h('a', { class: 'pill', target: '_blank', rel: 'noopener', href: `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(sent.text)}`, text: t('o.whatsapp') }),
+      email && h('a', { class: 'pill pill--soft', href: `mailto:${email}?subject=${encodeURIComponent(`${subject} ${sent.code}`)}&body=${encodeURIComponent(sent.text)}`, text: t('o.email') }),
+      copyButton(sent.text))];
+}
+function renderDrawer() {
+  const w = order.work; if (!w) return;
+  const names = ['st.1', 'st.2', 'st.3'];
+  const head = h('div', { class: 'drawer__head' },
+    h('ol', { class: 'stepper' }, names.map((key, i) => h('li', { 'aria-current': order.step === i + 1 ? 'step' : null }, h('span', { text: String(i + 1) }), t(key)))),
+    h('button', { type: 'button', class: 'round', 'aria-label': t('p.close'), onclick: () => drawer.close() }));
+  const title = h('h2', { id: 'drawer-title', text: workTitle(w) });
+  let body;
+  if (order.step === 1) {
+    const frame = h('input', { type: 'checkbox', id: 'o-frame' });
+    frame.checked = framed(); frame.disabled = picked().kind !== 'print';
+    frame.addEventListener('change', () => { order.framed = frame.checked; renderDrawer(); });
+    body = [
+      h('div', { class: 'opts', role: 'radiogroup', 'aria-label': t('p.choose') }, optionsFor(w).map(o => {
+        const radio = h('input', { type: 'radio', name: 'option', id: `o-${o.id}`, value: o.id });
+        radio.checked = order.option === o.id; radio.disabled = !!o.soldOut;
+        radio.addEventListener('change', () => { order.option = o.id; renderDrawer(); });
+        return h('label', { class: 'opt', for: `o-${o.id}` }, radio,
+          h('span', { class: 'opt__name' }, optionLabel(o), h('small', { text: o.soldOut ? t('pl.sold') : o.kind === 'original' ? t('p.originalnote') : t('p.printnote') })),
+          h('span', { class: 'opt__price', text: money(o.price) }));
+      })),
+      h('label', { class: 'check', for: 'o-frame' }, frame, h('span', null, t('p.frame'), h('small', { text: picked().kind === 'print' ? t('p.frameadd', { price: money(config.framePrice) }) : t('p.frameonly') }))),
+      h('div', { class: 'drawer__foot' },
+        h('p', { class: 'buy__price' }, h('span', { text: t('p.total') }), h('b', { text: total() })),
+        h('button', { type: 'button', class: 'pill', text: t('st.next'), onclick: () => { order.step = 2; renderDrawer(); } }))];
+  } else if (order.step === 2) {
+    const host = { prefix: 'o', form: order.form, errors: order.errors };
+    body = [h('form', { novalidate: true, onsubmit: submitOrder },
+      field(host, 'name', t('o.name'), { type: 'text', autocomplete: 'name', maxlength: '60', required: true }),
+      field(host, 'contact', t('o.contact'), { type: 'text', autocomplete: 'email', maxlength: '80', required: true }),
+      field(host, 'city', t('o.city'), { type: 'text', autocomplete: 'address-level2', maxlength: '60', required: true }),
+      field(host, 'note', t('o.note'), { rows: '2', maxlength: '300' }),
+      h('p', { class: 'lead', text: t('o.nopay') }),
+      h('div', { class: 'drawer__foot' },
+        h('button', { type: 'button', class: 'more more--back', text: t('p.back'), onclick: () => { order.step = 1; renderDrawer(); } }),
+        h('button', { type: 'submit', class: 'pill', text: t('o.send') })))];
+  } else {
+    body = [...sentBlock(order.sent, t('o.title')),
+      h('div', { class: 'drawer__foot' }, h('button', { type: 'button', class: 'more', text: t('o.another'), onclick: () => { drawer.close(); sheet.close(); location.hash = '#works'; } }))];
+  }
+  drawerIn.replaceChildren(head, title, h('p', { class: 'pn__meta', text: `${optionLabel(picked())}${framed() ? `, ${t('o.msg.framed')}` : ''}` }), ...body);
+}
+function submitOrder(ev) {
+  ev.preventDefault();
+  const f = order.form, errors = {};
+  if (!f.name.trim()) errors.name = t('o.errname');
+  const c = f.contact.trim();
+  if (!(/^\S+@\S+\.\S{2,}$/.test(c) || c.replace(/\D/g, '').length >= 7)) errors.contact = t('o.errcontact');
+  if (!f.city.trim()) errors.city = t('o.errcity');
+  order.errors = errors;
+  if (Object.keys(errors).length) { renderDrawer(); drawerIn.querySelector('[aria-invalid="true"]')?.focus(); return; }
+  const code = orderCode();
+  const text = [t('o.msg.hello'), '',
+    `${t('o.msg.work')}: ${workTitle(order.work)}`,
+    `${t('o.msg.option')}: ${optionLabel(picked())}${framed() ? `, ${t('o.msg.framed')}` : ''}`,
+    `${t('o.msg.price')}: ${total()}`,
+    `${t('o.name')}: ${f.name.trim()}`, `${t('o.contact')}: ${c}`, `${t('o.city')}: ${f.city.trim()}`,
+    f.note.trim() ? `${t('o.note')}: ${f.note.trim()}` : null,
+    `${t('o.code')}: ${code}`].filter(l => l != null).join('\n');
+  order.sent = { code, text };
+  saveOrder({ code, text, work: order.work.id, option: order.option, framed: framed(), name: f.name.trim(), contact: c, city: f.city.trim(), at: new Date().toISOString() });
+  order.step = 3; renderDrawer();
+  drawerIn.querySelector('.msg')?.focus();
+}
+function openDrawer(w) {
+  const last = lastContact();
+  const first = optionsFor(w).find(o => !o.soldOut) || optionsFor(w)[0];
+  Object.assign(order, { work: w, step: 1, option: first.id, framed: false, errors: {}, sent: null,
+    form: { name: last.name || '', contact: last.contact || '', city: last.city || '', note: '' } });
+  renderDrawer();
+  drawer.showModal();
+}
+drawer.addEventListener('click', ev => { if (ev.target === drawer) drawer.close(); });   // a tap on the backdrop
+
+// ---- Commission request ----
 const comHost = $('#commission-form');
-const com = { form: null, errors: {}, done: null };
+const com = { prefix: 'c', form: null, errors: {}, done: null };
 function renderCommission() {
   if (com.done) {
-    const { whatsapp, email } = config.contact;
-    const text = com.done.text;
-    const copyBtn = h('button', { type: 'button', class: 'btn', text: t('o.copy') });
-    copyBtn.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(text); } catch {
-        const ta = h('textarea'); ta.value = text; document.body.append(ta); ta.select();
-        try { document.execCommand('copy'); } catch { /* nothing else to try */ }
-        ta.remove();
-      }
-      copyBtn.textContent = t('o.copied');
-    });
-    comHost.replaceChildren(h('div', { class: 'com__done' },
-      h('p', { class: 'panel__code', text: com.done.code }),
-      h('p', { text: whatsapp || email ? t('o.donelead') : t('o.donelocal') }),
-      h('pre', { class: 'panel__msg', tabindex: '0', text }),
-      whatsapp && h('a', { class: 'btn btn--key btn--big', target: '_blank', rel: 'noopener', href: `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, text: t('o.whatsapp') }),
-      email && h('a', { class: 'btn', href: `mailto:${email}?subject=${encodeURIComponent(`${t('c.title')} ${com.done.code}`)}&body=${encodeURIComponent(text)}`, text: t('o.email') }),
-      copyBtn,
-      h('button', { type: 'button', class: 'link', text: t('c.again'), onclick: () => { com.done = null; com.form.idea = ''; renderCommission(); } })));
+    comHost.replaceChildren(...sentBlock(com.done, t('c.title')),
+      h('button', { type: 'button', class: 'more', text: t('c.again'), onclick: () => { com.done = null; com.form.idea = ''; renderCommission(); } }));
     return;
   }
   const last = lastContact();
   com.form ||= { name: '', contact: '', idea: '', size: '' };
-  // A request sent earlier in this visit (or a previous one) fills the name and contact once, never over typing.
+  // a request sent earlier fills the name and contact once, never over typing
   com.form.name ||= last.name || '';
   com.form.contact ||= last.contact || '';
-  const field = (key, label, attrs = {}) => {
-    const input = h(key === 'idea' ? 'textarea' : 'input', { class: 'well', id: `c-${key}`, name: key, ...attrs, 'aria-invalid': com.errors[key] ? 'true' : null, 'aria-describedby': com.errors[key] ? `c-${key}-err` : null });
-    input.value = com.form[key];
-    input.addEventListener('input', () => { com.form[key] = input.value; });
-    return [h('label', { class: 'field' }, h('span', { text: label }), input),
-      com.errors[key] && h('p', { class: 'field__err', id: `c-${key}-err`, role: 'alert', text: com.errors[key] })];
-  };
   comHost.replaceChildren(h('form', { novalidate: true, onsubmit: submitCommission },
-    field('idea', t('c.idea'), { rows: '4', maxlength: '600', required: true }),
-    field('size', t('c.size'), { type: 'text', maxlength: '60' }),
-    field('name', t('o.name'), { type: 'text', autocomplete: 'name', maxlength: '60', required: true }),
-    field('contact', t('o.contact'), { type: 'text', autocomplete: 'email', maxlength: '80', required: true }),
-    h('button', { type: 'submit', class: 'btn btn--key btn--big', text: t('c.send') })));
+    field(com, 'idea', t('c.idea'), { rows: '4', maxlength: '600', required: true }),
+    field(com, 'size', t('c.size'), { type: 'text', maxlength: '60' }),
+    field(com, 'name', t('o.name'), { type: 'text', autocomplete: 'name', maxlength: '60', required: true }),
+    field(com, 'contact', t('o.contact'), { type: 'text', autocomplete: 'email', maxlength: '80', required: true }),
+    h('button', { type: 'submit', class: 'pill', text: t('c.send') })));
 }
 function submitCommission(ev) {
   ev.preventDefault();
@@ -291,17 +397,10 @@ function submitCommission(ev) {
   com.done = { code, text };
   saveOrder({ code, text, work: 'commission', name: f.name.trim(), contact: c, city: '', at: new Date().toISOString() });
   renderCommission();
-  comHost.querySelector('.panel__msg')?.focus();
+  comHost.querySelector('.msg')?.focus();
 }
 
-// ---- Phone tab bar: marks the section on screen ----
-const tabs = [...document.querySelectorAll('#tabs a')];
-const sectionWatch = new IntersectionObserver(entries => {
-  for (const e of entries) if (e.isIntersecting) for (const a of tabs) a.setAttribute('aria-current', String(a.hash === `#${e.target.id}`));
-}, { rootMargin: '-45% 0px -50% 0px' });
-for (const id of ['works', 'commission', 'artist', 'order']) sectionWatch.observe(document.getElementById(id));
-
-// Footer
+// ---- Footer ----
 function renderFooter() {
   const { instagram, email, whatsapp } = config.contact;
   const links = [];
@@ -312,14 +411,23 @@ function renderFooter() {
   $('#foot-note').hidden = !config.preview;
 }
 
+// ---- Start ----
+function renderHeroText() {
+  const prints = Math.min(...wallWorks.map(lowestPrint).filter(p => p != null));
+  const originals = Math.min(...wallWorks.filter(w => !w.sold).map(w => w.original));
+  $('#hero-sub').textContent = t('a.sub', { orig: money(originals), print: money(prints) });
+}
 onLang(() => {
-  markLang(); renderHero(); renderChips(); renderPlates(); renderCommission(); sheetPanel.refresh();
-  if (sheet.open && shown) sheetImg.alt = workTitle(shown);
+  markLang(); applyI18n(); renderHeroText(); renderRun(); setPaused(runner.paused); renderFilter(); renderGrid(); renderCommission();
+  setMenu(false);
+  if (sheet.open && view.work) { cnvImg.alt = workTitle(view.work); renderPanel(); layout(); }
+  if (drawer.open) renderDrawer();
 });
 setLang(detectLang(), { persist: false });
 renderFooter();
-applyI18n();
-schedule();
+addEventListener('resize', () => { measureRun(); if (columns() !== shownColumns) renderGrid(); });
+addEventListener('load', measureRun);
+requestAnimationFrame(runFrame);
 
-const wanted = workById(new URLSearchParams(location.search).get('work'));
-if (wanted) openSheet(wanted);
+const linked = wallWorks.find(w => w.id === new URLSearchParams(location.search).get('work'));
+if (linked) openSheet(linked);
