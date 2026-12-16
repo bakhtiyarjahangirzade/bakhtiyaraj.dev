@@ -143,6 +143,9 @@ export async function buildGallery(scene, works, { world, maxAniso, onLoaded, ti
       it.hover += (it.hoverTarget - it.hover) * Math.min(1, dt * 8);
       it.wobble *= Math.exp(-dt * 3.2);
       it.frameMat.emissiveIntensity = it.hover * 0.12;
+      // a painting whose ceiling spot is switched off (far away) keeps a soft glow of its own
+      const glow = it.mode !== 'wall' ? 0.12 : it.light.visible ? 0.045 : 0.34;
+      it.canvasMat.emissiveIntensity += (glow - it.canvasMat.emissiveIntensity) * Math.min(1, dt * 3);
       const wantAttach = it.mode === 'wall' ? 1 : 0;
       it.attach += (wantAttach - it.attach) * Math.min(1, dt * 5);
       it.shadow.material.opacity = 0.7 * it.attach;

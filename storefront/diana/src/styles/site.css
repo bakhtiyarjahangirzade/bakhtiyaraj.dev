@@ -55,7 +55,8 @@ a{color:inherit}
 .skip{position:fixed;left:1rem;top:-5rem;z-index:99;padding:.7rem 1rem;background:var(--ink);color:var(--chalk);font-weight:700}
 .skip:focus{top:1rem}
 
-.stage{position:fixed;inset:0;z-index:0;width:100%;height:100%;display:block;outline:0;opacity:0;transition:opacity 1.2s ease;touch-action:pan-y}
+/* 100lvh keeps the canvas the same size while a phone's address bar or keyboard comes and goes */
+.stage{position:fixed;top:0;left:0;z-index:0;width:100%;height:100%;height:100lvh;display:block;outline:0;opacity:0;transition:opacity 1.2s ease;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .stage.is-live{opacity:1}
 .stage.is-hot{cursor:pointer}
 #site{position:relative;z-index:1}
@@ -251,7 +252,7 @@ textarea.well{min-height:5.2rem;resize:vertical}
   .lang{margin-left:auto}
   .bar__mark{font-size:1.25rem}
   .hero__name{font-size:clamp(3rem,16.4vw,6rem)}
-  .hero__ring,.hero__tag,.card__no{display:none}
+  .hero__door,.card__no{display:none}
   .panel__buy{position:static}
   .hero::after{background:linear-gradient(180deg,var(--night-35) 0,var(--night-0) 18%,var(--night-0) 40%,var(--night-85) 82%)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}

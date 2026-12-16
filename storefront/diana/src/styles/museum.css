@@ -2,6 +2,9 @@
 body.in-museum{background:var(--night)}
 body.in-museum #site{display:none}
 body.mz-lock{overflow:hidden}
+html:has(body.mz-lock){overflow:hidden}
+html:has(body.in-museum){overscroll-behavior:none}
+.mz{-webkit-tap-highlight-color:transparent}
 .mz{position:relative;z-index:2}
 .mz__track{width:1px}
 .mz__fade{position:fixed;inset:0;z-index:60;background:var(--night);opacity:1;pointer-events:none;transition:opacity .9s ease}
@@ -46,7 +49,7 @@ body.mz-lock{overflow:hidden}
 .ticket__name{font:400 italic 2.4rem/.98 var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144;overflow-wrap:anywhere;margin-bottom:.65rem}
 .ticket__meta{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:.5rem;padding-top:.5rem;border-top:2px solid var(--ink)}
 .ticket__meta dt{font-size:.68rem;font-weight:700}
-.ticket__meta dd{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.ticket__meta dd{font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ticket__admit{margin-top:.6rem;font:900 1.5rem/1 var(--stencil);text-transform:uppercase}
 .ticket__stub{display:grid;align-content:space-between;justify-items:center;padding:.8rem .4rem;background:var(--straw);text-align:center;transform-origin:0 0;transition:transform .7s cubic-bezier(.5,0,.8,.4),opacity .5s .25s ease}
 .ticket__stub p{font-size:.7rem;font-weight:700}
@@ -94,6 +97,10 @@ body.mz-lock{overflow:hidden}
 
 @media (max-width:760px){
   .booth{align-items:flex-end;padding:5rem .8rem 1rem}
+  /* while typing, the card moves to the top so the on-screen keyboard cannot cover it */
+  .booth.is-typing{align-items:flex-start;padding-top:4.6rem}
+  .focus.is-form .focus__panel{height:88dvh}
+  .focus.is-form .focus__nav{visibility:hidden}
   .booth__card{width:100%}
   .mz__bars i{height:5vh}
   .hud__now{bottom:4.6rem}

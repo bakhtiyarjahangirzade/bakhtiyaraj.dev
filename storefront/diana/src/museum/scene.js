@@ -116,7 +116,7 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
   let posCurve, tgtCurve, stopKeys = [], keyCount = 1;
 
   const poses = () => st.portrait
-    ? { hero: [[0.15, 2.3, 13.5], [0.25, 2.9, 0]], booth: [[1.3, 1.75, 10.9], [3.0, 1.05, 6.3]], door: [[0, 1.8, 8.6], [0, 2.5, 0]] }
+    ? { hero: [[0.15, 2.3, 13.5], [0.25, 2.9, 0]], booth: [[0.6, 1.7, 13.2], [3.05, -0.05, 6.3]], door: [[0, 1.8, 8.6], [0, 2.5, 0]] }
     : { hero: [[-0.5, 2.05, 13.2], [-1.7, 2.5, 0]], booth: [[0.15, 1.72, 10.3], [1.9, 1.9, 6.6]], door: [[0, 1.75, 7.6], [0, 2.3, 0]] };
 
   function viewDistance(it) {
@@ -195,8 +195,12 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
   const wait = s => tween(s, () => {}, t => t);
 
   // ---- Sizing ----
-  function resize() {
+  let sized = '';
+  function resize(force = false) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    const key = `${w}x${h}@${dpr().toFixed(3)}`;
+    if (key === sized && !force) return;       // nothing changed: do not reallocate the buffers
+    sized = key;
     st.portrait = w / h < 0.9;
     renderer.setPixelRatio(dpr());
     renderer.setSize(w, h, false);
@@ -285,12 +289,15 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
 
     // Step quality down if frames are slow for a couple of seconds
     slow = dt > 0.034 ? slow + dt : Math.max(0, slow - dt * 2);
-    if (slow > 2.2 && step < 3 && !noAdapt) {
+    if (slow > 2.2 && step < 5 && !noAdapt) {
       slow = 0; step++;
       if (step === 1 && gtao) gtao.enabled = false;
-      else if (step <= 2) { scale = 0.8; resize(); }
-      else world.setReflection(false);
+      else if (scale > 0.62) { scale = Math.max(0.6, scale - 0.15); resize(); }
+      else { world.setReflection(false); bloom.enabled = false; step = 5; }
     }
+    // Only the nearest picture lights are switched on; the count never changes, so no shader is rebuilt.
+    lightClock += dt;
+    if (lightClock > 0.3) { lightClock = 0; pickLights(); }
 
     world.setBeams(1 - easeInOut(Math.min(1, st.focusBlend * 1.4)));
     world.update(time);
@@ -314,8 +321,24 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
   setFar();
   // Lights are grouped by zone so each room only pays for its own. Compiling all three sets now
   // means switching later never stalls a frame.
-  let zone = '';
-  const setZone = name => { if (name !== zone) { zone = name; world.setZone(name); } };
+  let zone = '', lightClock = 0;
+  const LIT = quality === 'low' ? 3 : quality === 'mid' ? 4 : 5;
+  const endLight = items[items.length - 1].light;
+  const lightOrder = [...world.zones.gallery];
+  function pickLights() {
+    if (zone === 'lobby') return;
+    const from = camera.position;
+    lightOrder.sort((a, b) => a.target.position.distanceToSquared(from) - b.target.position.distanceToSquared(from));
+    let left = LIT;
+    // the portrait at the end of the enfilade is seen from every room, so it stays lit whenever there is room for it
+    if (LIT >= 4) { endLight.visible = true; left--; }
+    for (const l of lightOrder) {
+      if (LIT >= 4 && l === endLight) continue;
+      l.visible = left > 0;
+      if (left > 0) left--;
+    }
+  }
+  const setZone = name => { if (name !== zone) { zone = name; world.setZone(name); pickLights(); } };
   for (const name of ['gallery', 'both', 'lobby']) { setZone(name); renderer.compile(scene, camera); }
 
   // ---- Picking ----

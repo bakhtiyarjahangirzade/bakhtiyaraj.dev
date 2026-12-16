@@ -19,7 +19,8 @@ export function createMuseum({ canvas }) {
 
   let scene = null, failed = false, phase = 'hero', savedScroll = 0, heroVisible = true, pendingFocus = -1, stop = 0, busy = false;
 
-  const panel = createPanel($('focus-panel'), { onClose: () => closeFocus() });
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const panel = createPanel($('focus-panel'), { onClose: () => closeFocus(), onView: view => focusEl.classList.toggle('is-form', view !== 'detail') });
 
   async function init() {
     try {
@@ -53,7 +54,17 @@ export function createMuseum({ canvas }) {
   }
 
   // ---- Shared listeners ----
-  addEventListener('resize', () => { scene?.resize(); if (phase === 'walk' || phase === 'focus') onScroll(); });
+  // A phone's address bar and keyboard change the window height without changing what the visitor should see.
+  // The canvas is sized in large-viewport units, so only a width change (rotation) or a big jump needs a resize.
+  let lastW = innerWidth, lastH = innerHeight;
+  addEventListener('resize', () => {
+    if (coarse && innerWidth === lastW && Math.abs(innerHeight - lastH) < innerHeight * 0.45) return;
+    lastW = innerWidth; lastH = innerHeight;
+    scene?.resize();
+    if (phase === 'walk' || phase === 'focus') onScroll();
+  });
+  // Once typing starts the card stays at the top: moving it back on blur would slide the button from under the finger.
+  booth.addEventListener('focusin', ev => { if (coarse && ev.target.matches('input')) booth.classList.add('is-typing'); });
   document.addEventListener('visibilitychange', () => {
     if (!scene) return;
     if (document.hidden) scene.stop(); else if (phase !== 'hero' || heroVisible) scene.start();
@@ -115,13 +126,15 @@ export function createMuseum({ canvas }) {
   // ---- Booth ----
   function showBooth(ticket) {
     booth.hidden = false;
+    booth.classList.remove('is-typing');
     booth.classList.add('is-off');
     form.hidden = !!ticket;
     back.hidden = !ticket;
     if (ticket) $('booth-hello').textContent = t('b.back', { name: ticket.name });
     for (const id of ['booth-name-err', 'booth-email-err']) $(id).hidden = true;
     nextFrame().then(() => booth.classList.remove('is-off'));
-    setTimeout(() => (ticket ? $('booth-enter') : nameIn).focus({ preventScroll: true }), calm ? 50 : 900);
+    // no automatic focus on touch screens: it would open the keyboard before the visitor has seen the booth
+    if (!coarse || ticket) setTimeout(() => (ticket ? $('booth-enter') : nameIn).focus({ preventScroll: true }), calm ? 50 : 900);
   }
 
   form.addEventListener('submit', async ev => {

@@ -28,7 +28,7 @@ const closeIcon = () => {
   return svg;
 };
 
-export function createPanel(host, { onClose, onMuseum } = {}) {
+export function createPanel(host, { onClose, onMuseum, onView } = {}) {
   const s = { work: null, option: 'original', framed: false, view: 'detail', form: null, errors: {}, order: null };
 
   const optionLabel = (work, opt) => {
@@ -180,6 +180,7 @@ export function createPanel(host, { onClose, onMuseum } = {}) {
   }
   function go(view) {
     s.view = view;
+    onView?.(view);
     render();
     host.scrollTop = 0;
     host.querySelector('#panel-title')?.focus({ preventScroll: true });
@@ -188,6 +189,7 @@ export function createPanel(host, { onClose, onMuseum } = {}) {
   return {
     show(work) {
       Object.assign(s, { work, option: 'original', framed: false, view: 'detail', errors: {}, order: null });
+      onView?.('detail');
       render();
       host.scrollTop = 0;
     },
