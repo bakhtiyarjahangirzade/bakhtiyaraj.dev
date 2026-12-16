@@ -427,6 +427,7 @@ export async function buildWorld(scene, { quality, signText, aniso }) {
       for (const l of zones.lobby) l.visible = lobby;
       for (const l of zones.gallery) l.visible = gallery;
     },
+    setBeams(v) { beamMat.uniforms.uStrength.value = 0.045 * v; },
     setReflection(on) { if (mirror) { mirror.visible = on; reflStrength.value = on ? 1 : 0; } },
     setSign(text) { boothSign.material.map.dispose(); boothSign.material.map = makeSign(text); },
     update(time) {

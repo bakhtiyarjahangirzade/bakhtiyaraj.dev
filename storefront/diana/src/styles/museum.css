@@ -86,11 +86,11 @@ body.mz-lock{overflow:hidden}
 .focus{position:fixed;inset:0;z-index:50;pointer-events:none}
 .focus__panel{position:absolute;top:9vh;bottom:9vh;right:0;width:min(27rem,42vw);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 0 0 4px;background:var(--s);box-shadow:-18px 0 60px var(--night-55);pointer-events:auto;transform:translateX(104%);transition:transform .7s var(--ease)}
 .focus.is-on .focus__panel{transform:none}
-.focus__nav{position:absolute;top:50%;pointer-events:auto;opacity:0;transition:opacity .4s ease,box-shadow .15s ease}
-.focus.is-on .focus__nav{opacity:1}
+.focus__nav{position:absolute;top:50%;pointer-events:auto;visibility:hidden}
+.focus.is-on .focus__nav{visibility:visible}
 .focus__nav--prev{left:1rem}
 .focus__nav--next{right:calc(min(27rem,42vw) + 1rem)}
-.focus__nav[disabled]{opacity:.35!important;cursor:not-allowed;color:var(--fg-soft);box-shadow:var(--press)}
+.focus__nav[disabled]{cursor:not-allowed;color:var(--fg-soft);background:var(--s-lo);box-shadow:none}
 
 @media (max-width:760px){
   .booth{align-items:flex-end;padding:5rem .8rem 1rem}

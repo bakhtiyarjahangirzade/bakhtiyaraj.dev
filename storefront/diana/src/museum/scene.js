@@ -164,15 +164,19 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
   let holdDist = 3;
   function setFocusPose(it) {
     const s = it.work.side;
-    if (s !== 0) { focusPose.pos.set(0, 1.95, it.slotPos.z + 2.6); focusPose.tgt.set(0, 1.95, it.slotPos.z - 12); }
-    else { focusPose.pos.set(0, 2.0, END + 12); focusPose.tgt.set(0, 2.0, END); }
-    probe.fov = camera.fov; probe.aspect = camera.aspect;
-    probe.position.copy(focusPose.pos); probe.lookAt(focusPose.tgt); probe.updateMatrixWorld(true);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fracH = st.portrait ? 0.34 : 0.66, fracW = st.portrait ? 0.8 : 0.42;
     const cx = st.portrait ? 0 : -0.36, cy = st.portrait ? 0.5 : 0;
     const d = Math.max(1.3, it.outerH / fracH / (2 * tanV), it.outerW / fracW / (2 * tanV * camera.aspect));
     holdDist = d;
+    // The painting comes to rest on the axis of the hall beside its own wall; the camera backs off as far as
+    // the frame needs, looking down the enfilade (through a doorway if it has to).
+    const holdZ = s !== 0 ? it.slotPos.z + 0.3 : END + 6.5;
+    const eye = Math.max(1.95, it.outerH / 2 + 0.5);     // tall works are held clear of the floor
+    focusPose.pos.set(0, eye, holdZ + d);
+    focusPose.tgt.set(0, eye, holdZ - 10);
+    probe.fov = camera.fov; probe.aspect = camera.aspect;
+    probe.position.copy(focusPose.pos); probe.lookAt(focusPose.tgt); probe.updateMatrixWorld(true);
     holdPos.set(cx * d * tanV * camera.aspect, cy * d * tanV, -d).applyMatrix4(probe.matrixWorld);
     holdQuat.copy(probe.quaternion);
   }
@@ -274,9 +278,9 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
     // A key light for the painting that has come forward
     if (st.focus >= 0 && st.mode === 'walk') {
       const lit = items[st.focus];
-      spot.position.copy(focusPose.pos); spot.position.y += 1.6; spot.position.x += 0.8;
+      spot.position.copy(focusPose.pos); spot.position.y += 2.2; spot.position.x -= 0.6;
       spot.target.position.lerp(lit.body.position, Math.min(1, dt * 5));
-      spot.intensity = damp(spot.intensity, lit.mode === 'held' ? 60 : 24, 3, dt);
+      spot.intensity = damp(spot.intensity, lit.mode === 'held' ? 26 : 12, 3, dt);
     } else spot.intensity = damp(spot.intensity, 0, 4, dt);
 
     // Step quality down if frames are slow for a couple of seconds
@@ -288,6 +292,7 @@ export async function createScene(canvas, { works, titleOf, signText, onLoaded, 
       else world.setReflection(false);
     }
 
+    world.setBeams(1 - easeInOut(Math.min(1, st.focusBlend * 1.4)));
     world.update(time);
     gallery.update(dt, time, st.mode === 'hero' || st.mode === 'booth' ? null : fx.emit);
     fx.update(time, dt, size.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));

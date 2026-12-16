@@ -250,8 +250,9 @@ textarea.well{min-height:5.2rem;resize:vertical}
   .bar__nav{display:none}
   .lang{margin-left:auto}
   .bar__mark{font-size:1.25rem}
-  .hero__name{font-size:clamp(3.6rem,19vw,7rem)}
-  .hero__ring,.hero__tag{left:var(--door-x,50%);top:var(--door-y,42%)}
+  .hero__name{font-size:clamp(3rem,16.4vw,6rem)}
+  .hero__ring,.hero__tag,.card__no{display:none}
+  .panel__buy{position:static}
   .hero::after{background:linear-gradient(180deg,var(--night-35) 0,var(--night-0) 18%,var(--night-0) 40%,var(--night-85) 82%)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .how__steps{grid-template-columns:1fr}
