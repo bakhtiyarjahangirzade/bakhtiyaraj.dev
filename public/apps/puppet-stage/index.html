@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kukla Sahnesi | BAKHY</title>
+<meta name="description" content="Web kameranla el kuklası oynat: yüzün ve sesin kuklayı canlandırır, sesin kadın, çocuk ya da dede sesine dönüşür. Yayınlar için 3B sahne ve kamera açıları.">
+<link rel="icon" href="/apps/puppet-stage/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/apps/puppet-stage/stage.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/lab/" title="BAKHY atölyesine dön"><img src="/apps/puppet-stage/icon.svg" alt="" width="34" height="34"><span>Kukla Sahnesi</span></a>
+  <div class="signals" aria-live="polite">
+    <span class="signal" id="sig-cam"><i></i><b>Kamera kapalı</b></span>
+    <span class="signal" id="sig-mic"><i></i><b>Mikrofon kapalı</b></span>
+  </div>
+  <div class="bar-actions">
+    <button class="btn primary" id="go">Kamerayı ve mikrofonu aç</button>
+    <button class="btn rec" id="rec" title="Sahneyi sesle birlikte videoya kaydet"><i></i><span>Kaydet</span></button>
+    <button class="btn" id="live" title="Paneli gizle, sadece sahne kalsın (H)">Yayın görünümü</button>
+  </div>
+</header>
+
+<main>
+  <section class="theatre" id="theatre">
+    <div class="frame" id="frame">
+      <canvas id="stage" aria-label="Kukla sahnesi"></canvas>
+      <div class="pip" id="pip" hidden><video id="cam" playsinline muted></video><span id="pip-note">Yüz aranıyor</span></div>
+      <p class="toast" id="toast" role="status" hidden></p>
+      <p class="live-hint" id="live-hint">Çıkmak için Esc ya da H</p>
+    </div>
+    <div class="cast" id="cast" aria-label="Sahnedeki kuklalar"></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="kukla" aria-selected="true">Kukla</button>
+      <button role="tab" data-tab="ses">Ses</button>
+      <button role="tab" data-tab="sahne">Sahne</button>
+      <button role="tab" data-tab="kamera">Kamera</button>
+      <button role="tab" data-tab="yayin">Yayın</button>
+    </nav>
+
+    <section class="pane" data-pane="kukla">
+      <h2>Maskotunu seç</h2>
+      <div class="chars" id="chars"></div>
+      <label class="field"><span>Adı</span><input id="p-name" type="text" maxlength="24"></label>
+      <label class="field"><span>Kim oynatıyor</span>
+        <select id="p-driver"><option value="face1">Ben (kameradaki 1. yüz)</option><option value="face2">Yanımdaki kişi (2. yüz)</option><option value="none">Kimse, kendi kendine dursun</option></select></label>
+      <h2>Sahnedeki yeri</h2>
+      <div class="seg" id="gizmo"><button data-mode="">Sabit</button><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyut</button></div>
+      <p class="hint">“Taşı”yı seçince kuklanın üstünde oklar çıkar; oklardan tutup sürükle. Boş yerden sürüklersen kamera döner, tekerlek yakınlaştırır.</p>
+      <h2>Hareket</h2>
+      <label class="check"><input type="checkbox" id="mirror"><span>Ayna gibi oynasın (sağa dönersem ekranda sağa döner)</span></label>
+      <label class="range"><span>Ağız açıklığı</span><input id="mouth" type="range" min="0.4" max="2.5" step="0.05"><output></output></label>
+      <label class="range"><span>Mimik gücü</span><input id="expression" type="range" min="0" max="2" step="0.05"><output></output></label>
+      <label class="check"><input type="checkbox" id="lipsync"><span>Konuşunca ağız sese göre de açılsın</span></label>
+      <div class="row"><button class="btn" id="calibrate">Düz bakışı ayarla</button><button class="btn" id="wave">El salla</button></div>
+      <p class="hint">Kameraya düz bakıp “Düz bakışı ayarla”ya bas; kukla o duruşu merkez kabul eder.</p>
+    </section>
+
+    <section class="pane" data-pane="ses" hidden>
+      <h2><span id="voice-for">Kuklanın</span> sesi</h2>
+      <div class="voices" id="voices"></div>
+      <label class="range"><span>Ses perdesi</span><input id="v-pitch" type="range" min="0.5" max="2.6" step="0.01"><output></output></label>
+      <label class="range"><span>Ses rengi (boğaz)</span><input id="v-formant" type="range" min="0.6" max="1.8" step="0.01"><output></output></label>
+      <label class="range"><span>Titreme</span><input id="v-tremor" type="range" min="0" max="1.5" step="0.05"><output></output></label>
+      <label class="range"><span>Yankı</span><input id="v-echo" type="range" min="0" max="0.6" step="0.01"><output></output></label>
+      <h2>Mikrofon ve çıkış</h2>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <label class="field"><span>Mikrofon</span><select id="mic-device"></select></label>
+      <label class="field" id="out-field"><span>Değişmiş ses nereye gitsin</span><select id="out-device"></select></label>
+      <label class="check"><input type="checkbox" id="monitor"><span>Değişmiş sesimi duyayım</span></label>
+      <label class="range"><span>Ses seviyesi</span><input id="volume" type="range" min="0" max="1.5" step="0.01"><output></output></label>
+      <p class="hint" id="latency">Hoparlörle dinlerken ses yankı yapabilir, kulaklık tak.</p>
+    </section>
+
+    <section class="pane" data-pane="sahne" hidden>
+      <h2>Arka plan</h2>
+      <div class="seg" id="backdrop"><button data-kind="theatre">Kukla tiyatrosu</button><button data-kind="studio">Düz stüdyo</button><button data-kind="chroma">Yeşil perde</button></div>
+      <label class="field color"><span id="color-label">Duvar rengi</span><input id="bg-color" type="color"></label>
+      <label class="check"><input type="checkbox" id="ledge"><span>Öndeki tezgâh (kuklalar arkasından çıkar)</span></label>
+      <h2>Işık</h2>
+      <label class="range"><span>Parlaklık</span><input id="brightness" type="range" min="0.4" max="1.6" step="0.02"><output></output></label>
+      <label class="range"><span>Sıcaklık</span><input id="warmth" type="range" min="0" max="1" step="0.02"><output></output></label>
+      <h2>Çerçeve</h2>
+      <div class="seg" id="aspect"><button data-aspect="16:9">16:9 yayın</button><button data-aspect="9:16">9:16 dikey</button><button data-aspect="1:1">1:1 kare</button></div>
+    </section>
+
+    <section class="pane" data-pane="kamera" hidden>
+      <h2>Sahne kamerası</h2>
+      <p class="hint">Sahneyi fareyle döndür ve yakınlaştır, beğendiğin açıyı kaydet. Yayında 1–6 tuşlarıyla açılar arasında geç.</p>
+      <label class="range"><span>Lens (geniş ↔ dar)</span><input id="fov" type="range" min="14" max="70" step="1"><output></output></label>
+      <div class="row"><button class="btn primary" id="shot-save">Bu açıyı kaydet</button><button class="btn" id="shot-home">Başa dön</button></div>
+      <ol class="shots" id="shots"></ol>
+      <h2>Web kamerası</h2>
+      <label class="field"><span>Kamera</span><select id="cam-device"></select></label>
+      <label class="check"><input type="checkbox" id="show-pip"><span>Köşede kendi görüntümü göster</span></label>
+    </section>
+
+    <section class="pane" data-pane="yayin" hidden>
+      <h2>Yayına ya da toplantıya çıkar</h2>
+      <ol class="steps">
+        <li><b>Yayın görünümü</b>ne geç: panel kaybolur, sadece sahne kalır.</li>
+        <li>OBS’te <b>Pencere Yakalama</b> ekle ve bu pencereyi seç. Kuklayı kendi görüntünün üstüne koymak için arka planı <b>yeşil perde</b> yap, OBS’te Chroma Key filtresi ekle.</li>
+        <li>OBS’in <b>Sanal Kamera</b>sını başlatırsan Zoom, Meet ve Discord kuklayı kameran olarak görür.</li>
+        <li>Değişmiş ses için: Ses sekmesinde çıkışı sanal ses kablosuna (ör. VB-Cable) yönlendir, diğer uygulamada mikrofon olarak o kabloyu seç.</li>
+      </ol>
+      <h2>Kısayollar</h2>
+      <dl class="keys">
+        <dt>H</dt><dd>Yayın görünümü</dd><dt>1–6</dt><dd>Kamera açısı</dd><dt>Tab</dt><dd>Sıradaki kukla (sesi de değişir)</dd>
+        <dt>Boşluk</dt><dd>El salla</dd><dt>C</dt><dd>Düz bakışı ayarla</dd><dt>M</dt><dd>Sesimi duy / sustur</dd>
+      </dl>
+      <div class="row"><button class="btn" id="snap">Fotoğraf çek</button><button class="btn danger" id="reset">Sahneyi sıfırla</button></div>
+      <p class="hint">Görüntün ve sesin bu cihazdan çıkmaz; yüz takibi ve ses değiştirme tarayıcının içinde çalışır.</p>
+    </section>
+  </aside>
+</main>
+<script type="module" src="/apps/puppet-stage/js/main.js"></script>
+</body>
+</html>

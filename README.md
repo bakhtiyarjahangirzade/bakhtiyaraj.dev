@@ -16,6 +16,7 @@ game or extension, or is clearly marked **On the bench** while it is being built
 | Serpent Zone | Live | `/games/serpent/` · snake battle royale, shrinking arena |
 | Blackjack, Roulette, Poker, Slots | Live | `/games/blackjack/` · `/games/roulette/` · `/games/poker/` · `/games/slots/` |
 | Focus Room | Live | `/apps/focus-room/` · Windows release |
+| Puppet Stage (Kukla Sahnesi) | Live | `/apps/puppet-stage/` · webcam hand puppets with a voice changer |
 | Authentic (beta) | Live | `/authentic/` · AI-writing checker for assignments, Edge Function `authentic` |
 | PreviewMaster | On the bench | Windows Explorer preview handler |
 | ColorPicker, Color+, SiteFilter | On the bench | Chrome extensions |
@@ -68,6 +69,17 @@ Duration controls use animated split flaps with keyboard-editable values and
 mechanical step keys. Button clicks play a short radio-style effect, controlled
 by the master volume. The bundled MIT sample is reproducible with
 `python scripts/generate-click.py`; no third-party recording or network is needed.
+
+## Puppet Stage
+
+Webcam puppeteering for streams at `/apps/puppet-stage/` (Turkish interface).
+
+- Face tracking is MediaPipe Face Landmarker running in the browser (`js/tracker.js`); head rotation, jaw, blinks, brows and gaze drive the puppet. Two faces can drive two puppets.
+- Puppets are generated in code (`js/puppet.js`): a hinged mouth plate, lidded eyes and shell-rendered fur, so there are no model files. Fabrics are drawn on canvas.
+- The voice changer (`js/voice-dsp.js`, an AudioWorklet) is a phase vocoder that moves pitch and formants separately; presets cover woman, child, elderly, deep, robot and whisper voices. Latency is about 45 ms plus the audio device. Output can go to any audio device, for example a virtual cable.
+- The stage (`js/stage.js`) has three backdrops including a chroma key, movable puppets and up to six saved camera angles. Scenes are saved in the browser. Recording writes a WebM with the changed voice.
+- Camera and microphone never leave the device. The page needs its own Content-Security-Policy entry in `vercel.json` for WebAssembly.
+- three.js, MediaPipe and the Fredoka font are copied by `scripts/vendor.mjs`; the 3.7 MB face model is committed under `models/` (Apache-2.0). DSP tests: `tests/puppet-voice.test.mjs`.
 
 ## Run locally
 
