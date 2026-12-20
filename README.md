@@ -75,7 +75,7 @@ by the master volume. The bundled MIT sample is reproducible with
 Webcam puppeteering for streams at `/apps/puppet-stage/` (Turkish interface).
 
 - Face tracking is MediaPipe Face Landmarker running in the browser (`js/tracker.js`); head rotation, jaw, blinks, brows and gaze drive the puppet. Two faces can drive two puppets.
-- Puppets are generated in code (`js/puppet.js`): a hinged mouth plate, lidded eyes and shell-rendered fur, so there are no model files. Fabrics are drawn on canvas.
+- The puppet is modelled in code (`js/puppet.js`): a suited grandpa glove puppet with a fleece head, hinged mouth plate, lidded eyes, shell-rendered fleece and fur, lapels, bow tie, fingered hands, legs and shoes. There are no model files.
 - The voice changer (`js/voice-dsp.js`, an AudioWorklet) is a phase vocoder that moves pitch and formants separately; presets cover woman, child, elderly, deep, robot and whisper voices. Latency is about 45 ms plus the audio device. Output can go to any audio device, for example a virtual cable.
 - The stage (`js/stage.js`) has three backdrops including a chroma key, movable puppets and up to six saved camera angles. Scenes are saved in the browser. Recording writes a WebM with the changed voice.
 - Camera and microphone never leave the device. The page needs its own Content-Security-Policy entry in `vercel.json` for WebAssembly.

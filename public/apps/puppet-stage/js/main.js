@@ -12,7 +12,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 
 function freshState() {
   return {
-    puppets: [{ id: uid(), character: 'anne', name: 'Anne', driver: 'face1', voice: { preset: 'kadin' }, pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 }],
+    puppets: [{ id: uid(), character: 'dede', name: 'Dede', driver: 'face1', voice: { preset: 'dede' }, pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 }],
     active: null, backdrop: { kind: 'theatre', color: '#2b5d7d', ledge: true, brightness: 1, warmth: 0.5 }, colors: { theatre: '#2b5d7d', studio: '#e8c9a0', chroma: '#00b140' },
     aspect: '16:9', shots: [], view: null, mirror: true, mouth: 1, expression: 1, lipsync: true, monitor: true, volume: 1, pip: true, camDevice: '', micDevice: '', outDevice: 'default'
   };
